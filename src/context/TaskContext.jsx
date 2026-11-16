@@ -878,12 +878,27 @@ export const TaskProvider = ({ children }) => {
           return c;
         }));
 
-        triggerRealtimeToast({
-          title: `New Message • ${msg.senderName}`,
-          message: msg.text ? msg.text.slice(0, 60) : '📎 Attachment shared',
-          type: 'chat',
-          channelId: msg.channelId
-        });
+        // Determine if message is from Kyara AI / an AI assistant channel
+        const isAiMessage = Boolean(
+          msg.isAi ||
+          msg.senderId === 'pulse-bot' ||
+          msg.senderId === 'chan-ai' ||
+          (msg.senderName && (msg.senderName.toLowerCase().includes('kyara') || msg.senderName.toLowerCase().includes('pulsebot'))) ||
+          (msg.channelId && (msg.channelId === 'chan-ai' || msg.channelId.startsWith('chan-ai-')))
+        );
+
+        const isCurrentlyActiveChannel = activeChannelId === msg.channelId;
+        const isCurrentlyInAiChat = (activeView === 'chat' || isMobileView) && isAiMessage;
+
+        // Never trigger a top notification popup for the active channel or for AI chat responses
+        if (!isCurrentlyActiveChannel && !isCurrentlyInAiChat && !isAiMessage) {
+          triggerRealtimeToast({
+            title: `New Message • ${msg.senderName || 'Chat'}`,
+            message: msg.text ? msg.text.slice(0, 60) : '📎 Attachment shared',
+            type: 'chat',
+            channelId: msg.channelId
+          });
+        }
       }
     };
 

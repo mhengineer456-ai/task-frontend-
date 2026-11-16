@@ -2016,13 +2016,6 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
       >
         {renderMobileApp()}
 
-        {/* High-Tech Cybernetic HUD Notification */}
-        <KyaraHudNotification
-          notification={hudNotification}
-          onDismiss={() => setHudNotification(null)}
-          onOpenNotificationsDrawer={onOpenNotifications}
-        />
-
         {/* Holographic 3D Kyara Assistant Modal */}
         <KyaraHolographicModal
           isOpen={modalOpen}
@@ -4187,12 +4180,14 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
         )}
       </div>
 
-      {/* High-Tech Cybernetic HUD Notification (Delivers AI Response Directly in Notification without chat clutter) */}
-      <KyaraHudNotification
-        notification={hudNotification}
-        onDismiss={() => setHudNotification(null)}
-        onOpenNotificationsDrawer={onOpenNotifications}
-      />
+      {/* High-Tech Cybernetic HUD Notification (Only for Desktop if enabled) */}
+      {!isMobileView && hudNotification && (
+        <KyaraHudNotification
+          notification={hudNotification}
+          onDismiss={() => setHudNotification(null)}
+          onOpenNotificationsDrawer={onOpenNotifications}
+        />
+      )}
 
       {/* Holographic 3D Kyara Assistant Modal (Matching Exact Uploaded Hologram) */}
       <KyaraHolographicModal

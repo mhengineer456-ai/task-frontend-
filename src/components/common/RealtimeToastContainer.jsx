@@ -16,10 +16,25 @@ export default function RealtimeToastContainer() {
     dismissRealtimeToast,
     setSelectedTaskId,
     setActiveView,
-    setActiveChannelId
+    setActiveChannelId,
+    activeChannelId,
+    isMobileView,
+    activeView
   } = useTaskContext();
 
-  if (!realtimeToasts || realtimeToasts.length === 0) return null;
+  const filteredToasts = (realtimeToasts || []).filter(toast => {
+    // Suppress AI chat messages and current active channel messages
+    if (toast.type === 'chat') {
+      const isAiChannel = toast.channelId === 'chan-ai' || (toast.channelId && toast.channelId.startsWith('chan-ai-'));
+      const isAiTitle = toast.title && (toast.title.toLowerCase().includes('kyara') || toast.title.toLowerCase().includes('pulsebot'));
+      const isCurrentChannel = activeChannelId && toast.channelId === activeChannelId;
+      if (isAiChannel || isAiTitle || isCurrentChannel) return false;
+      if (isMobileView || activeView === 'chat') return false;
+    }
+    return true;
+  });
+
+  if (!filteredToasts || filteredToasts.length === 0) return null;
 
   const getToastIcon = (type) => {
     switch (type) {
@@ -63,7 +78,7 @@ export default function RealtimeToastContainer() {
         pointerEvents: 'none'
       }}
     >
-      {realtimeToasts.map(toast => (
+      {filteredToasts.map(toast => (
         <div
           key={toast.id}
           style={{
