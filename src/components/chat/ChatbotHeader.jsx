@@ -84,7 +84,7 @@ export default function ChatbotHeader({ onOpenNotifications }) {
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '5px' }}>
                 <Sparkles style={{ width: '14px', height: '14px', color: '#7c3aed', flexShrink: 0 }} />
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>PulseBot AI</span>
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Kyara AI</span>
               </div>
               <div style={{ fontSize: '0.65rem', color: '#7c3aed', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
@@ -215,7 +215,7 @@ export default function ChatbotHeader({ onOpenNotifications }) {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <h1 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-                    PulseBot AI<span style={{ color: '#7c3aed' }}>.Chatbot</span>
+                    Kyara AI<span style={{ color: '#7c3aed' }}>.Chatbot</span>
                   </h1>
                   <span
                     style={{

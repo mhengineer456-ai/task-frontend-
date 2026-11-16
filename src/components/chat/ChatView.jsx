@@ -1612,7 +1612,7 @@ export default function ChatView() {
     error: voiceError
   } = useVoiceRecorder();
 
-  const activeChannel = chatChannels.find(c => c.id === activeChannelId) || chatChannels[0] || { id: 'chan-ai', name: 'PulseBot AI' };
+  const activeChannel = chatChannels.find(c => c.id === activeChannelId) || chatChannels[0] || { id: 'chan-ai', name: 'Kyara AI' };
   const rawChannelMessages = chatMessages[activeChannelId] || [];
   const channelMessages = rawChannelMessages.filter((msg, idx, arr) => {
     const firstById = arr.findIndex(m => m.id === msg.id);
@@ -2184,7 +2184,7 @@ export default function ChatView() {
             >
           {/* Pinned AI Assistant Card (Visible in 'all' or 'ai') */}
           {(sidebarTab === 'all' || sidebarTab === 'ai') && (() => {
-            const aiChannel = chatChannels.find(c => c.type === 'ai' || c.id === 'chan-ai' || c.id.startsWith('chan-ai-')) || { id: activeUser?.id ? `chan-ai-${activeUser.id}` : 'chan-ai', name: 'PulseBot AI', type: 'ai' };
+            const aiChannel = chatChannels.find(c => c.type === 'ai' || c.id === 'chan-ai' || c.id.startsWith('chan-ai-')) || { id: activeUser?.id ? `chan-ai-${activeUser.id}` : 'chan-ai', name: 'Kyara AI', type: 'ai' };
             const isAiActive = activeChannelId === aiChannel.id;
             return (
               <div style={{ marginBottom: '0.2rem' }}>
@@ -2215,7 +2215,7 @@ export default function ChatView() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <h4 style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                        PulseBot AI
+                        Kyara AI
                       </h4>
                       <span style={{ fontSize: '0.62rem', fontWeight: 800, padding: '1px 6px', borderRadius: '6px', background: 'var(--brand-glow)', color: 'var(--brand-primary)' }}>
                         AI Intelligence
@@ -3580,7 +3580,7 @@ export default function ChatView() {
                               </button>
                             )}
                             <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                              <span>PulseBot AI</span>
+                              <span>Kyara AI</span>
                               {msg.aiMode === 'production' && (
                                 <span style={{ fontSize: '0.6rem', background: '#dcfce7', color: '#16a34a', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
                                   ✂️ Production
@@ -3674,7 +3674,7 @@ export default function ChatView() {
                 }}
               >
                 <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#0284c7' }}></span>
-                <span>PulseBot AI is querying n8n Gemini Agent & Google Sheets...</span>
+                <span>Kyara AI is querying factory database...</span>
               </div>
             </div>
           )}
@@ -4664,7 +4664,7 @@ export default function ChatView() {
                           ? 'Ask about Lots, Cutting Floor, Orders, WIP (Production Mode)...'
                           : aiQueryMode === 'accessory'
                           ? 'Ask about Trims, Stock, Godown Racks, Issue Logs (Accessory Mode)...'
-                          : 'Ask PulseBot AI anything or type a prompt...'
+                          : 'Ask Kyara AI anything or type a prompt...'
                         : 'Message'
                     }
                     value={messageInput}
@@ -4854,7 +4854,7 @@ export default function ChatView() {
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: '1.45' }}>
                 {activeChannel.type === 'ai'
-                  ? 'PulseBot AI is synchronized with Google Sheets and enterprise workflows to answer operational questions, analyze SS 331 job orders, and delegate tasks.'
+                  ? 'Kyara AI is synchronized with verified factory database and enterprise workflows to answer operational questions, analyze job orders, and delegate tasks.'
                   : activeChannel.description || 'Messages and calls in this conversation are secured with TLS 1.3 enterprise encryption.'}
               </div>
             </div>

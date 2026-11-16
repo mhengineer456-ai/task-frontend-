@@ -601,31 +601,16 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               cursor: 'pointer'
             }}
           >
-            <div style={{ position: 'relative' }}>
-              <img
-                src={KYARA_MODEL}
-                alt="Kyara AI"
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '50%',
-                  objectFit: 'cover',
-                  border: '1.5px solid #00E5FF'
-                }}
-              />
-              <span
-                style={{
-                  position: 'absolute',
-                  bottom: '-1px',
-                  right: '-1px',
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  background: '#10B981',
-                  border: '1.5px solid #FFFFFF'
-                }}
-              />
-            </div>
+            <img
+              src={KYARA_MODEL}
+              alt="Kyara AI"
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                objectFit: 'cover'
+              }}
+            />
             <div>
               <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
                 KYARA AI
@@ -1151,7 +1136,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   <img
                     src={KYARA_MODEL}
                     alt="Kyara AI"
-                    style={{ width: '70px', height: '70px', borderRadius: '50%', border: '2px solid #00E5FF', margin: '0 auto 10px', objectFit: 'cover' }}
+                    style={{ width: '70px', height: '70px', borderRadius: '16px', margin: '0 auto 10px', objectFit: 'cover', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }}
                   />
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: '0 0 6px' }}>
                     Kyara AI Assistant
@@ -1194,11 +1179,10 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             style={{
                               width: '26px',
                               height: '26px',
-                              borderRadius: '50%',
+                              borderRadius: '7px',
                               objectFit: 'cover',
                               flexShrink: 0,
-                              marginTop: '2px',
-                              border: '1.5px solid #00E5FF'
+                              marginTop: '2px'
                             }}
                           />
                         )}
@@ -3292,10 +3276,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           position: 'relative',
                           width: '74px',
                           height: '74px',
-                          borderRadius: '50%',
-                          padding: '3px',
-                          background: 'linear-gradient(135deg, #0284C7 0%, #00E5FF 100%)',
-                          boxShadow: '0 0 24px rgba(0, 229, 255, 0.45)',
+                          borderRadius: '18px',
+                          overflow: 'hidden',
+                          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
                           marginBottom: '12px'
                         }}
                       >
@@ -3305,21 +3288,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           style={{
                             width: '100%',
                             height: '100%',
-                            borderRadius: '50%',
+                            borderRadius: '18px',
                             objectFit: 'cover',
                             objectPosition: 'center 10%'
-                          }}
-                        />
-                        <span
-                          style={{
-                            position: 'absolute',
-                            bottom: '2px',
-                            right: '2px',
-                            width: '12px',
-                            height: '12px',
-                            borderRadius: '50%',
-                            background: '#10B981',
-                            border: '2px solid #FFFFFF'
                           }}
                         />
                       </div>
@@ -3404,14 +3375,11 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             style={{
                               width: '32px',
                               height: '32px',
-                              borderRadius: '50%',
+                              borderRadius: '8px',
                               objectFit: 'cover',
                               objectPosition: 'center 10%',
                               flexShrink: 0,
-                              marginTop: '2px',
-                              border: '1.5px solid rgba(0, 229, 255, 0.45)',
-                              boxShadow: '0 2px 8px rgba(0, 229, 255, 0.25)',
-                              background: '#0B132B'
+                              marginTop: '2px'
                             }}
                           />
                         )}
@@ -3496,13 +3464,10 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         style={{
                           width: '32px',
                           height: '32px',
-                          borderRadius: '50%',
+                          borderRadius: '8px',
                           objectFit: 'cover',
                           objectPosition: 'center 10%',
-                          flexShrink: 0,
-                          border: '1.5px solid rgba(0, 229, 255, 0.45)',
-                          boxShadow: '0 2px 8px rgba(0, 229, 255, 0.25)',
-                          background: '#0B132B'
+                          flexShrink: 0
                         }}
                       />
                       <div
