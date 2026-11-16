@@ -3231,26 +3231,33 @@ export default function ChatView() {
                         }
 
                         if (isAi && !isSelf) {
-                          // Dedicated lot pipeline renderer only for garment cutting lot reports
-                          const hasMarkdownTable = /\|[^\n]+\|\s*\n\s*\|[-:\s|]+\|/.test(msg.text);
-                          const isGarmentLotsReport = !hasMarkdownTable && /Lot\s+\d+:\s*(?:JO|\*)/i.test(msg.text);
-
-                          if (isGarmentLotsReport) {
-                            return (
-                              <PulseBotMessageRenderer
-                                text={msg.text}
-                                pdfInfo={extractPdfInfo(msg)}
-                                onSendFollowup={(promptText) => {
-                                  setMessageInput(promptText);
-                                }}
-                                onDelete={() => {
-                                  if (window.confirm('Delete this AI response?')) {
-                                    deleteChatMessage(msg.id, activeChannelId);
+                          return (
+                            <PulseBotMessageRenderer
+                              text={msg.text}
+                              pdfInfo={extractPdfInfo(msg)}
+                              onSendFollowup={(promptText) => {
+                                setMessageInput(promptText);
+                              }}
+                              onDelete={() => {
+                                if (window.confirm('Delete this AI response?')) {
+                                  deleteChatMessage(msg.id, activeChannelId);
+                                }
+                              }}
+                              onRegenerate={() => {
+                                const currIdx = channelMessages.findIndex(m => m.id === msg.id);
+                                for (let p = currIdx - 1; p >= 0; p--) {
+                                  if (channelMessages[p].senderId === activeUser?.id || channelMessages[p].sender === 'user') {
+                                    handleSendMessage(channelMessages[p].text);
+                                    return;
                                   }
-                                }}
-                              />
-                            );
-                          }
+                                }
+                                if (msg.text) {
+                                  handleSendMessage('Please regenerate your previous response with updated details.');
+                                }
+                              }}
+                              messageId={msg.id}
+                            />
+                          );
                         }
 
                         if (trackingData) {
@@ -5089,7 +5096,7 @@ export default function ChatView() {
               <Trash2 style={{ width: '24px', height: '24px' }} />
             </div>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 8px' }}>
-              {activeChannel.type === 'ai' ? 'Clear PulseBot AI Chat?' : 'Clear Chat History?'}
+              {activeChannel.type === 'ai' ? 'Clear Kyara AI Chat?' : 'Clear Chat History?'}
             </h3>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: '1.5', margin: '0 0 20px' }}>
               Are you sure you want to clear all messages in this conversation? This will delete the message history and cannot be undone.

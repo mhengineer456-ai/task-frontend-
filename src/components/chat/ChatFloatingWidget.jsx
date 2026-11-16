@@ -24,7 +24,8 @@ import {
   FileSpreadsheet,
   Loader2,
   AtSign,
-  Zap
+  Zap,
+  Maximize2
 } from 'lucide-react';
 import { getTimeAgo } from '../../utils/dateUtils';
 import AudioPlayerBubble from './AudioPlayerBubble';
@@ -854,7 +855,8 @@ export default function ChatFloatingWidget() {
     deleteChatChannel,
     setViewingUserProfile,
     chatPagination = {},
-    loadMoreMessages
+    loadMoreMessages,
+    switchToChatbot
   } = useTaskContext();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -895,7 +897,7 @@ export default function ChatFloatingWidget() {
     cancelRecording
   } = useVoiceRecorder();
 
-  const activeChannel = chatChannels.find(c => c.id === activeChannelId) || chatChannels[0] || { id: 'chan-ai', name: 'PulseBot AI' };
+  const activeChannel = chatChannels.find(c => c.id === activeChannelId) || chatChannels[0] || { id: 'chan-ai', name: 'Kyara AI' };
   const rawChannelMessages = chatMessages[activeChannelId] || [];
   const channelMessages = rawChannelMessages.filter((msg, idx, arr) => {
     const firstById = arr.findIndex(m => m.id === msg.id);
@@ -1206,7 +1208,7 @@ export default function ChatFloatingWidget() {
                   ? `Click to view ${activeChannel.name}'s profile`
                   : (activeChannel.type === 'group' || activeChannel.type === 'public')
                   ? 'Click to view group info'
-                  : 'Click to view PulseBot details'
+                  : 'Click to view Kyara AI details'
               }
             >
               <div style={{ position: 'relative' }}>
@@ -1239,7 +1241,7 @@ export default function ChatFloatingWidget() {
                   <Info style={{ width: '12px', height: '12px', opacity: 0.8 }} />
                 </h4>
                 <span style={{ fontSize: '0.68rem', color: '#e0f2fe' }}>
-                  {activeChannel.type === 'direct' ? '🟢 Online • tap for profile' : (activeChannel.type === 'group' || activeChannel.type === 'public') ? '👥 Group • tap for info' : '🤖 AI • tap for details'}
+                  {activeChannel.type === 'direct' ? '🟢 Online • tap for profile' : (activeChannel.type === 'group' || activeChannel.type === 'public') ? '👥 Group • tap for info' : '🤖 AI • tap for Kyara modal'}
                 </span>
               </div>
             </div>
@@ -1248,7 +1250,7 @@ export default function ChatFloatingWidget() {
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm(`Clear all messages in this ${activeChannel.type === 'ai' ? 'PulseBot AI chat' : 'conversation'}?`)) {
+                  if (window.confirm(`Clear all messages in this ${activeChannel.type === 'ai' ? 'Kyara AI chat' : 'conversation'}?`)) {
                     clearChat(activeChannelId);
                   }
                 }}
@@ -1286,6 +1288,32 @@ export default function ChatFloatingWidget() {
                 title="Profile / Info"
               >
                 {activeChannel.type === 'direct' ? 'Profile' : 'Info'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  if (typeof switchToChatbot === 'function') {
+                    switchToChatbot();
+                  }
+                }}
+                style={{
+                  color: '#ffffff',
+                  background: 'rgba(255,255,255,0.2)',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '3px 8px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '3px'
+                }}
+                title="Expand to Complete AI Chatbot Variant"
+              >
+                <Maximize2 style={{ width: '12px', height: '12px' }} />
+                <span>Expand</span>
               </button>
               <button onClick={() => setIsOpen(false)} style={{ color: '#ffffff', background: 'none', border: 'none', cursor: 'pointer' }}>
                 <X style={{ width: '18px', height: '18px' }} />
@@ -1974,7 +2002,7 @@ export default function ChatFloatingWidget() {
               {/* AI Thinking Indicator */}
               {isAiTyping && (activeChannel?.type === 'ai' || activeChannelId === 'chan-ai' || (typeof activeChannelId === 'string' && activeChannelId.startsWith('chan-ai-'))) && (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                  <span style={{ fontSize: '0.65rem', color: '#0284c7', fontWeight: 700, marginBottom: '2px' }}>PulseBot AI is thinking...</span>
+                  <span style={{ fontSize: '0.65rem', color: '#0284c7', fontWeight: 700, marginBottom: '2px' }}>Kyara AI is thinking...</span>
                   <div
                     style={{
                       padding: '0.5rem 0.75rem',

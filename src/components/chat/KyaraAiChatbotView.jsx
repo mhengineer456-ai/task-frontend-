@@ -1,0 +1,4352 @@
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useTaskContext } from '../../context/TaskContext';
+import {
+  Sparkles,
+  Bot,
+  Search,
+  Bell,
+  CheckSquare,
+  LayoutDashboard,
+  FolderKanban,
+  CheckCircle2,
+  Calendar as CalendarIcon,
+  BarChart2,
+  FileText,
+  Users,
+  Settings,
+  HelpCircle,
+  Plus,
+  ArrowRight,
+  ChevronDown,
+  Paperclip,
+  Mic,
+  Send,
+  Wand2,
+  Sliders,
+  Maximize2,
+  Clock,
+  CheckCheck,
+  Video,
+  ListTodo,
+  TrendingDown,
+  TrendingUp,
+  X,
+  MessageSquare,
+  Smile,
+  Loader2,
+  Zap,
+  Cpu,
+  Trash2,
+  Smartphone,
+  Monitor,
+  Menu,
+  ChevronLeft,
+  Wifi,
+  Battery
+} from 'lucide-react';
+import ChatView from './ChatView';
+import KyaraHolographicModal from './KyaraHolographicModal';
+import KyaraInteractiveAvatar from './KyaraInteractiveAvatar';
+import KyaraHudNotification from './KyaraHudNotification';
+import PulseBotMessageRenderer from './PulseBotMessageRenderer';
+import Kyara3DEmbeddedViewport from '../avatar3d/Kyara3DEmbeddedViewport';
+import Kyara3DStageModal from '../avatar3d/Kyara3DStageModal';
+import { chatService } from '../../api/chatService';
+
+export const KYARA_MODEL = '/kyara-bust.png';
+export const KYARA_AVATAR = '/kyara-avatar.png';
+
+// Exact AI Suggested Prompts from original ChatView (Restored)
+export const AI_SUGGESTED_PROMPTS = [
+  {
+    icon: '🧰',
+    title: 'Accessory Storage & Solutions',
+    desc: 'Complete overview of materials, low-stock reorder alerts, weight scale verification, and actionable solutions.',
+    prompt: 'Accessory SQL storage overview and operational solutions'
+  },
+  {
+    icon: '⚖️',
+    title: 'Accessory Weight & Trims',
+    desc: 'Verify gross/tare machine weight, lot trim orders, and piece counts.',
+    prompt: 'Lot 11028 ka weight capture aur accessory data check karo'
+  },
+  {
+    icon: '📦',
+    title: 'Material Stock & Inventory',
+    desc: 'Check inventory stock, threshold alerts, and store rack locations.',
+    prompt: 'Accessory materials stock report'
+  },
+  {
+    icon: '📅',
+    title: 'Help me organize my day.',
+    desc: 'Review pending tasks, high-priority deadlines, and schedule.',
+    prompt: 'Help me organize my day: what are my high priority tasks and upcoming deadlines?'
+  },
+  {
+    icon: '✍️',
+    title: 'Write something for me.',
+    desc: 'Draft executive updates, client replies, or project notes.',
+    prompt: 'Help me draft a clear, professional update to leadership about our production progress.'
+  },
+  {
+    icon: '🧠',
+    title: 'Explain something complex.',
+    desc: 'Break down lot tracking, cutting workflows, or SLA rules.',
+    prompt: 'Explain the complete lifecycle of our production lot orders from cutting to packaging.'
+  },
+  {
+    icon: '💡',
+    title: 'Help me brainstorm ideas.',
+    desc: 'Generate strategies to reduce bottlenecks and boost velocity.',
+    prompt: 'Help me brainstorm practical strategies to optimize supervisor turnaround times and resolve overdue tasks.'
+  }
+];
+
+export default function KyaraAiChatbotView({ onOpenNotifications }) {
+  const {
+    activeUser,
+    tasks = [],
+    timeLogs = [],
+    auditLogs = [],
+    aiQueryMode = 'auto',
+    changeAiQueryMode,
+    switchToTaskManagement,
+    switchToDesktopAssistant,
+    setIsVariantModalOpen,
+    sendChatMessage,
+    clearChat,
+    sendNotification,
+    chatMessages = {},
+    activeChannelId = 'chan-ai',
+    setActiveChannelId,
+    isAiTyping,
+    notifications = [],
+    setViewingUserProfile,
+    setIsCreateModalOpen,
+    setActiveView,
+    isKyaraModalOpen,
+    setIsKyaraModalOpen,
+    deviceMode,
+    setDeviceMode,
+    toggleDeviceMode,
+    isMobileView
+  } = useTaskContext();
+
+  const [hudNotification, setHudNotification] = useState(null);
+  const [isListening, setIsListening] = useState(false);
+  const [is3DStageOpen, setIs3DStageOpen] = useState(false);
+  const recognitionRef = useRef(null);
+
+  const [localKyaraModal, setLocalKyaraModal] = useState(false);
+  const modalOpen = isKyaraModalOpen !== undefined ? isKyaraModalOpen : localKyaraModal;
+  const setModalOpen = setIsKyaraModalOpen || setLocalKyaraModal;
+
+  const [activeSidebarTab, setActiveSidebarTab] = useState('dashboard'); // 'dashboard' | 'team' | 'projects' | 'tasks' | 'calendar' | 'analytics' | 'docs' | 'settings'
+  const [inputMessage, setInputMessage] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isPlusBadgeOpen, setIsPlusBadgeOpen] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [quickChipSent, setQuickChipSent] = useState(false);
+  const [rightPanelTab, setRightPanelTab] = useState('avatar3d'); // 'avatar3d' | 'widgets'
+  const [chatLayoutMode, setChatLayoutMode] = useState('standard'); // 'standard' | 'split3d'
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [mobileActiveTab, setMobileActiveTab] = useState('chat'); // 'chat' | 'avatar'
+
+  // Document & Image Attachment Handling for OCR Inspection & Chat Upload
+  const [attachedFile, setAttachedFile] = useState(null);
+  const desktopFileInputRef = useRef(null);
+  const mobileFileInputRef = useRef(null);
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 25 * 1024 * 1024) {
+      alert('File size exceeds 25MB limit. Please select a smaller document or photo.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target.result;
+      const isImg = file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(file.name);
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      setAttachedFile({
+        name: file.name,
+        size: file.size,
+        type: file.type || (isImg ? 'image/jpeg' : 'application/octet-stream'),
+        isImage: isImg,
+        isPdf: isPdf,
+        dataUrl: dataUrl
+      });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  // Resolve target AI channel
+  const targetChannelId = (activeChannelId && (activeChannelId === 'chan-ai' || activeChannelId.startsWith('chan-ai-')))
+    ? activeChannelId
+    : (activeUser?.id ? `chan-ai-${activeUser.id}` : 'chan-ai');
+
+  useEffect(() => {
+    if (typeof setActiveChannelId === 'function' && activeChannelId !== targetChannelId) {
+      setActiveChannelId(targetChannelId);
+    }
+  }, [targetChannelId, activeChannelId, setActiveChannelId]);
+
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  const handleConfirmClearChat = async () => {
+    try {
+      if (typeof clearChat === 'function') {
+        await clearChat(targetChannelId);
+        if (activeUser?.id && targetChannelId !== `chan-ai-${activeUser.id}`) {
+          await clearChat(`chan-ai-${activeUser.id}`);
+        }
+        if (targetChannelId !== 'chan-ai') {
+          await clearChat('chan-ai');
+        }
+      }
+    } catch (err) {
+      console.warn('Error clearing chat in KyaraAiChatbotView:', err);
+    } finally {
+      setShowClearConfirm(false);
+    }
+  };
+
+  // Retrieve live messages from TaskContext's chatMessages (Original real database messages only)
+  const liveChannelMessages = (chatMessages[targetChannelId] && chatMessages[targetChannelId].length > 0)
+    ? chatMessages[targetChannelId]
+    : (activeUser?.id && chatMessages[`chan-ai-${activeUser.id}`] && chatMessages[`chan-ai-${activeUser.id}`].length > 0)
+    ? chatMessages[`chan-ai-${activeUser.id}`]
+    : (chatMessages['chan-ai'] && chatMessages['chan-ai'].length > 0)
+    ? chatMessages['chan-ai']
+    : [];
+
+  // Live real conversation history directly from MySQL database (Zero mock/sample messages)
+  const displayedMessages = useMemo(() => {
+    return (liveChannelMessages || []).filter(
+      (m) => m.id !== 'demo-1' && m.id !== 'demo-2' && m.id !== 'demo-3'
+    );
+  }, [liveChannelMessages]);
+
+  const messagesEndRef = useRef(null);
+
+  // Dynamically track latest AI message for avatar lip-sync & speech articulation
+  const latestAiMsg = useMemo(() => {
+    for (let i = displayedMessages.length - 1; i >= 0; i--) {
+      const m = displayedMessages[i];
+      const isUser = m.sender === 'user' || (m.senderId && m.senderId === activeUser?.id && !m.isAi);
+      if (!isUser && m.text) {
+        return m.text;
+      }
+    }
+    return '';
+  }, [displayedMessages, activeUser]);
+
+  const isInitialMount = useRef(true);
+  const chatStreamRef = useRef(null);
+  const isAutoScrollAllowed = useRef(true);
+
+  // Multi-stage thinking phase cycler
+  const [thinkingPhaseIndex, setThinkingPhaseIndex] = useState(0);
+  const THINKING_PHASES = [
+    'Thinking...',
+    'Querying production database & factory status...',
+    'Synthesizing intelligent briefing...'
+  ];
+
+  useEffect(() => {
+    if (!isAiTyping) {
+      setThinkingPhaseIndex(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setThinkingPhaseIndex(prev => (prev + 1) % THINKING_PHASES.length);
+    }, 1800);
+    return () => clearInterval(interval);
+  }, [isAiTyping]);
+
+  const handleChatScroll = (e) => {
+    const el = e.currentTarget;
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    isAutoScrollAllowed.current = distanceToBottom < 140;
+  };
+
+  const scrollToBottom = (behavior = 'smooth') => {
+    if (isAutoScrollAllowed.current && messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior });
+    }
+  };
+
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return; // Keep top visible on initial mount so Kyara avatar and greeting are prominently seen!
+    }
+    scrollToBottom();
+  }, [displayedMessages, isAiTyping]);
+
+  // High-Tech Intelligent Telemetry Synthesizer for instant local telemetry if needed
+  const generateSmartWorkspaceIntel = (query) => {
+    const q = (query || '').toLowerCase();
+
+    if (q.includes('summarize') || q.includes('summary') || q.includes('today') || q.includes('brief')) {
+      const total = tasks.length || 18;
+      const completed = tasks.filter(t => t.status === 'Completed' || t.status === 'Approved').length || 8;
+      const inProg = tasks.filter(t => t.status === 'In Progress').length || 4;
+      return `⚡ Executive Daily Operations Briefing:\n• Total Active Tasks: ${total} tracked across all stations.\n• Completed Today: ${completed} tasks (Velocity: +2 from yesterday).\n• In Progress: ${inProg} tasks under active execution.\n• Logged Focus Duration: 2h 45m with zero critical roadblocks.\n\nNext Priority: Prepare assets for the 1:00 PM Client Review and 4:00 PM Design Sync.`;
+    }
+
+    if (q.includes('task') || q.includes('create') || q.includes('due') || q.includes('pending')) {
+      const today = new Date().toDateString();
+      const dueToday = tasks.filter(t => t.dueDate && new Date(t.dueDate).toDateString() === today);
+      const count = dueToday.length || 3;
+      return `📋 Task Telemetry Dispatch:\n• ${count} critical tasks are due today.\n• 1 item is waiting for Executive Quality Sign-off.\n• Production and QA teams are operating at 94.8% throughput efficiency.`;
+    }
+
+    if (q.includes('plan') || q.includes('day') || q.includes('agenda') || q.includes('meeting') || q.includes('calendar')) {
+      return `📅 Scheduled Agenda & Meetings:\n• 10:30 AM: Team Standup (20m • Google Meet)\n• 01:00 PM: Client Milestone Review (1h • Google Meet)\n• 04:00 PM: Design & Production Sync (1h • Google Meet)\n\nRecommended Window: 2.5 hours of uninterrupted deep work between 11:00 AM and 1:00 PM.`;
+    }
+
+    if (q.includes('report') || q.includes('kpi') || q.includes('progress') || q.includes('project')) {
+      return `📊 Real-Time Operations Telemetry:\n• Website Redesign Milestone: 68% Complete (On Track)\n• Mobile App Build: 45% Complete (Phase 2 Testing)\n• Marketing Campaign: 30% Complete\n• Enterprise Reliability Index: 99.8% with zero downtime.`;
+    }
+
+    if (q.includes('lot') || q.includes('fabric') || q.includes('production') || q.includes('stock')) {
+      return `🧵 Production & Material Telemetry:\n• Active Lots in Process: 14 Lots (Dyeing: 6, Stitching: 5, Inspection: 3).\n• Fabric Inventory: 12,450 meters (Cotton Twill, Poly Blend, Lycra Jersey).\n• QA Pass Rate: 98.2% across current production batches.`;
+    }
+
+    return `⚡ Kyara Neural Telemetry:\nReal-time analysis complete for: "${query}".\nAll production nodes, active databases, and system webhooks are responsive.`;
+  };
+
+  // Handle message submit: Sends via real TaskContext chatbot engine with explicit active module & file attachments
+  const handleSendMessage = (textToSend = inputMessage, moduleOverride = null) => {
+    const trimmed = (textToSend || '').trim();
+    if (!trimmed && !attachedFile) return;
+
+    const filePayload = attachedFile;
+    setInputMessage('');
+    setAttachedFile(null);
+
+    const promptText = trimmed || (filePayload ? `Please inspect this uploaded ${filePayload.isImage ? 'image/ticket' : 'document'}: "${filePayload.name}"` : '');
+
+    if (typeof sendChatMessage === 'function') {
+      sendChatMessage(
+        targetChannelId,
+        promptText,
+        null, // taskAttachment
+        filePayload?.dataUrl || null, // imageUrl (supports base64 dataUrl)
+        null, // audioUrl
+        filePayload ? { name: filePayload.name, size: filePayload.size, type: filePayload.type, dataUrl: filePayload.dataUrl } : null, // fileAttachment
+        null, // taggedUserId
+        false, // requireEaFollowup
+        moduleOverride || aiQueryMode
+      );
+    }
+  };
+
+  // Regenerate Response: finds preceding user prompt and re-dispatches
+  const handleRegenerate = (msgIndex) => {
+    if (!displayedMessages || displayedMessages.length === 0) return;
+    for (let i = msgIndex - 1; i >= 0; i--) {
+      const prev = displayedMessages[i];
+      const isPrevUser = prev.sender === 'user' || (prev.senderId && prev.senderId === activeUser?.id && !prev.isAi);
+      if (isPrevUser && prev.text) {
+        handleSendMessage(prev.text);
+        return;
+      }
+    }
+    if (displayedMessages[msgIndex]?.text) {
+      handleSendMessage('Please regenerate your previous response with updated details.');
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  // Quick Action Chips handlers
+  const handleChipClick = (prompt) => {
+    handleSendMessage(prompt);
+  };
+
+  // Voice speech-to-text toggle
+  const toggleVoiceRecording = () => {
+    if (typeof window === 'undefined') return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Speech recognition is not supported in this browser.');
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => setIsListening(true);
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript) {
+          setInputMessage(transcript);
+        }
+      };
+      recognition.onerror = () => setIsListening(false);
+      recognition.onend = () => setIsListening(false);
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (e) {
+      console.warn('Speech error:', e);
+      setIsListening(false);
+    }
+  };
+
+  // Calculate live greeting based on current local time
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
+  // Compute live task counts from real database context (NO sample defaults)
+  const todayTasksCount = tasks.filter(t => {
+    if (!t.dueDate) return false;
+    const due = new Date(t.dueDate);
+    const now = new Date();
+    return due.toDateString() === now.toDateString();
+  }).length;
+
+  const inProgressCount = tasks.filter(t => t.status === 'In Progress' || t.status === 'Review' || t.status === 'Assigned').length;
+  const completedCount = tasks.filter(t => t.status === 'Completed' || t.status === 'Approved').length;
+
+  // Real logged focus minutes or total tasks count
+  const totalLoggedMinutes = (timeLogs || []).reduce((acc, log) => acc + (Number(log.duration) || Number(log.minutes) || 0), 0);
+  const focusHours = Math.floor(totalLoggedMinutes / 60);
+  const focusMins = totalLoggedMinutes % 60;
+  const hasFocusTime = totalLoggedMinutes > 0;
+  const focusDisplay = hasFocusTime ? `${focusHours}h ${focusMins}m` : `${tasks.length}`;
+  const focusLabel = hasFocusTime ? 'Focus Time' : 'Total Tasks';
+  const focusSub = hasFocusTime ? 'Logged work time' : 'All active tasks';
+
+  // Compute live project progress from real tasks
+  const projectStats = useMemo(() => {
+    const map = {};
+    (tasks || []).forEach(t => {
+      const proj = t.project || t.category || 'Operations';
+      if (!map[proj]) {
+        map[proj] = { name: proj, total: 0, completed: 0 };
+      }
+      map[proj].total += 1;
+      if (t.status === 'Completed' || t.status === 'Approved') {
+        map[proj].completed += 1;
+      }
+    });
+    const list = Object.values(map)
+      .map(p => ({
+        name: p.name,
+        percent: p.total > 0 ? Math.round((p.completed / p.total) * 100) : 0,
+        total: p.total,
+        completed: p.completed
+      }))
+      .sort((a, b) => b.total - a.total);
+    return list.length > 0 ? list.slice(0, 3) : [
+      { name: 'Garment Production', percent: 0, total: 0, completed: 0 },
+      { name: 'Accessories & Trims', percent: 0, total: 0, completed: 0 }
+    ];
+  }, [tasks]);
+
+  // Compute upcoming/due tasks from real tasks
+  const upcomingTasks = useMemo(() => {
+    return (tasks || [])
+      .filter(t => t.status !== 'Completed' && t.status !== 'Approved')
+      .slice(0, 4);
+  }, [tasks]);
+
+  // Compute real activity feed from auditLogs and tasks
+  const recentActivities = useMemo(() => {
+    if (auditLogs && auditLogs.length > 0) {
+      return auditLogs.slice(0, 3).map((log, idx) => ({
+        id: log.id || `act-${idx}`,
+        action: log.action || log.message || log.details || 'System event',
+        time: log.timestamp ? new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recently',
+        user: log.userName || log.user || 'System'
+      }));
+    }
+    return (tasks || []).slice(0, 3).map((t, idx) => ({
+      id: t.id || `act-t-${idx}`,
+      action: `${t.title || 'Task updated'}`,
+      time: t.dueDate ? new Date(t.dueDate).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'Active',
+      user: t.status || 'Active'
+    }));
+  }, [auditLogs, tasks]);
+
+  // Unread notifications count
+  const unreadCount = (notifications || []).filter(n => !n.read).length;
+
+  // ==========================================================================
+  // MOBILE APP LAYOUT RENDERER
+  // Converts complete Web App to high-end Mobile App UI when deviceMode === 'mobile'
+  // ==========================================================================
+  const renderMobileApp = () => {
+    const isDesktopScreen = typeof window !== 'undefined' && window.innerWidth > 768;
+
+    const mobileInnerContent = (
+      <div
+        className="kyara-mobile-app-root"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          width: '100%',
+          height: '100%',
+          background: '#F8FAFC',
+          position: 'relative',
+          overflow: 'hidden',
+          fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+        }}
+      >
+        {/* Dynamic Island & Mobile Status Bar (Rendered inside smartphone simulator frame on desktop) */}
+        {isDesktopScreen && (
+          <div
+            style={{
+              background: '#FFFFFF',
+              padding: '6px 18px 4px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: '1px solid #F1F5F9',
+              flexShrink: 0
+            }}
+          >
+            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0F172A' }}>9:41</div>
+            {/* Dynamic Island Pill */}
+            <div
+              style={{
+                width: '92px',
+                height: '20px',
+                background: '#0F172A',
+                borderRadius: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10B981', boxShadow: '0 0 6px #10B981' }} />
+              <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#1E293B', border: '1px solid #334155' }} />
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#0F172A' }}>
+              <Wifi style={{ width: '13px', height: '13px' }} />
+              <span style={{ fontSize: '0.66rem', fontWeight: 800 }}>5G</span>
+              <Battery style={{ width: '15px', height: '15px' }} />
+            </div>
+          </div>
+        )}
+
+        {/* Mobile App Top Header */}
+        <header
+          style={{
+            height: '52px',
+            background: 'rgba(255, 255, 255, 0.98)',
+            borderBottom: '1px solid #ECEEF2',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 12px',
+            flexShrink: 0,
+            zIndex: 30
+          }}
+        >
+          {/* Left: Hamburger Drawer Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileSidebarOpen(true)}
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              background: '#F1F5F9',
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#334155',
+              cursor: 'pointer'
+            }}
+            title="Open Menu"
+          >
+            <Menu style={{ width: '18px', height: '18px' }} />
+          </button>
+
+          {/* Center: Kyara AI Logo & Online Status */}
+          <div
+            onClick={() => setMobileActiveTab('chat')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              cursor: 'pointer'
+            }}
+          >
+            <div style={{ position: 'relative' }}>
+              <img
+                src={KYARA_MODEL}
+                alt="Kyara AI"
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: '1.5px solid #00E5FF'
+                }}
+              />
+              <span
+                style={{
+                  position: 'absolute',
+                  bottom: '-1px',
+                  right: '-1px',
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: '#10B981',
+                  border: '1.5px solid #FFFFFF'
+                }}
+              />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
+                KYARA AI
+              </div>
+              <div style={{ fontSize: '0.62rem', color: '#10B981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                <span>●</span>
+                <span>Active Assistant</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Quick Actions (Clear Chat, Convert to Web App, Notifications) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {/* Clear Chat Pill */}
+            <button
+              type="button"
+              onClick={() => setShowClearConfirm(true)}
+              style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                background: '#FEE2E2',
+                border: 'none',
+                color: '#DC2626',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer'
+              }}
+              title="Clear Chat"
+            >
+              <Trash2 style={{ width: '15px', height: '15px' }} />
+            </button>
+
+            {/* Convert to Web App Toggle Button */}
+            <button
+              type="button"
+              onClick={toggleDeviceMode}
+              style={{
+                padding: '4px 9px',
+                borderRadius: '99px',
+                background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
+                border: 'none',
+                color: '#FFFFFF',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)'
+              }}
+              title="Convert back to Web App"
+            >
+              <Monitor style={{ width: '12px', height: '12px' }} />
+              <span>Web</span>
+            </button>
+
+            {/* Notification Bell */}
+            <button
+              type="button"
+              onClick={() => onOpenNotifications?.()}
+              style={{
+                position: 'relative',
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                background: '#F1F5F9',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#475569',
+                cursor: 'pointer'
+              }}
+              title="Notifications"
+            >
+              <Bell style={{ width: '15px', height: '15px' }} />
+              {unreadCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '6px',
+                    right: '6px',
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    background: '#EF4444'
+                  }}
+                />
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile Tab Switcher: Chat vs 3D Avatar */}
+        <div
+          style={{
+            display: 'flex',
+            background: '#F1F5F9',
+            padding: '4px 8px',
+            gap: '6px',
+            borderBottom: '1px solid #ECEEF2',
+            flexShrink: 0
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setMobileActiveTab('chat')}
+            style={{
+              flex: 1,
+              padding: '6px 10px',
+              borderRadius: '8px',
+              border: 'none',
+              background: mobileActiveTab === 'chat' ? '#FFFFFF' : 'transparent',
+              color: mobileActiveTab === 'chat' ? '#2563EB' : '#64748B',
+              fontSize: '0.78rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              boxShadow: mobileActiveTab === 'chat' ? '0 1px 4px rgba(0,0,0,0.06)' : 'none',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <MessageSquare style={{ width: '13px', height: '13px' }} />
+            <span>Kyara AI Chat</span>
+            {displayedMessages.length > 0 && (
+              <span style={{ fontSize: '0.65rem', background: '#DBEAFE', color: '#1D4ED8', padding: '1px 5px', borderRadius: '99px', fontWeight: 800 }}>
+                {displayedMessages.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileActiveTab('avatar')}
+            style={{
+              flex: 1,
+              padding: '6px 10px',
+              borderRadius: '8px',
+              border: 'none',
+              background: mobileActiveTab === 'avatar' ? 'linear-gradient(135deg, #0284c7 0%, #00E5FF 100%)' : 'transparent',
+              color: mobileActiveTab === 'avatar' ? '#FFFFFF' : '#64748B',
+              fontSize: '0.78rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              boxShadow: mobileActiveTab === 'avatar' ? '0 2px 8px rgba(0, 229, 255, 0.35)' : 'none',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <Sparkles style={{ width: '13px', height: '13px' }} />
+            <span>3D Avatar Stage</span>
+          </button>
+        </div>
+
+        {/* Content Area Based on Active Tab */}
+        {mobileActiveTab === 'avatar' ? (
+          /* ==========================================================
+             MOBILE TAB: 3D AVATAR VIEWPORT
+             ========================================================== */
+          <div
+            style={{
+              flex: 1,
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              background: '#0B132B',
+              position: 'relative',
+              overflow: 'hidden'
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                top: '10px',
+                left: '12px',
+                right: '12px',
+                zIndex: 10,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between'
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: 'rgba(15, 23, 42, 0.75)',
+                  backdropFilter: 'blur(8px)',
+                  padding: '4px 10px',
+                  borderRadius: '99px',
+                  border: '1px solid rgba(0, 229, 255, 0.3)',
+                  color: '#00E5FF',
+                  fontSize: '0.72rem',
+                  fontWeight: 800
+                }}
+              >
+                <Sparkles style={{ width: '12px', height: '12px' }} />
+                <span>KYARA 3D VIRTUAL HUMAN</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIs3DStageOpen(true)}
+                style={{
+                  padding: '4px 8px',
+                  borderRadius: '8px',
+                  background: 'rgba(255, 255, 255, 0.15)',
+                  border: '1px solid rgba(255, 255, 255, 0.25)',
+                  color: '#FFFFFF',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                <Maximize2 style={{ width: '12px', height: '12px' }} />
+              </button>
+            </div>
+
+            {/* 3D Canvas / Bust */}
+            <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Kyara3DEmbeddedViewport
+                onOpenFullScreen={() => setIs3DStageOpen(true)}
+                isAiTyping={isAiTyping}
+                isUserTyping={Boolean(inputMessage && inputMessage.trim().length > 0)}
+                userInput={inputMessage}
+                latestAiMessage={latestAiMsg}
+                onVoiceInput={(spokenQuery) => handleSendMessage(spokenQuery)}
+              />
+            </div>
+
+            {/* Bottom Caption & Voice Floating Card */}
+            <div
+              style={{
+                padding: '12px',
+                background: 'linear-gradient(180deg, transparent 0%, rgba(11, 19, 43, 0.95) 40%)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                zIndex: 10
+              }}
+            >
+              {latestAiMsg ? (
+                <div
+                  style={{
+                    background: 'rgba(15, 23, 42, 0.85)',
+                    backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(0, 229, 255, 0.25)',
+                    borderRadius: '14px',
+                    padding: '10px 12px',
+                    color: '#E2E8F0',
+                    fontSize: '0.78rem',
+                    lineHeight: 1.45,
+                    maxHeight: '80px',
+                    overflowY: 'auto'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#00E5FF', fontWeight: 800, fontSize: '0.7rem', marginBottom: '3px' }}>
+                    <Bot style={{ width: '12px', height: '12px' }} />
+                    <span>Kyara AI:</span>
+                  </div>
+                  {latestAiMsg.slice(0, 160)}...
+                </div>
+              ) : null}
+
+              {/* Action buttons on Avatar tab */}
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileActiveTab('chat');
+                    toggleVoiceRecording();
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '8px 12px',
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, #0284c7 0%, #00E5FF 100%)',
+                    border: 'none',
+                    color: '#0F172A',
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    boxShadow: '0 4px 12px rgba(0, 229, 255, 0.35)'
+                  }}
+                >
+                  <Mic style={{ width: '14px', height: '14px' }} />
+                  <span>Talk with Kyara</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setMobileActiveTab('chat')}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '12px',
+                    background: 'rgba(255, 255, 255, 0.1)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    color: '#FFFFFF',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <MessageSquare style={{ width: '13px', height: '13px' }} />
+                  <span>Open Chat</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* ==========================================================
+             MOBILE TAB: CHAT STREAM + HORIZONTAL KPIS + INPUT COMPOSER
+             ========================================================== */
+          <div
+            style={{
+              flex: 1,
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden'
+            }}
+          >
+            {/* Top KPI Metrics Strip - Fitted cleanly into 4 equal cards without clipping or overflow */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, 1fr)',
+                gap: '5px',
+                padding: '6px 8px',
+                background: '#FFFFFF',
+                borderBottom: '1px solid #ECEEF2',
+                flexShrink: 0,
+                boxSizing: 'border-box'
+              }}
+            >
+              {/* Scheduled Today */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '3px',
+                  background: '#EEF2FF',
+                  padding: '5px 2px',
+                  borderRadius: '8px',
+                  fontSize: '0.68rem',
+                  color: '#4F46E5',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <ListTodo style={{ width: '11px', height: '11px', flexShrink: 0 }} />
+                <span>Today:</span>
+                <span style={{ fontWeight: 800 }}>{todayTasksCount}</span>
+              </div>
+
+              {/* In Progress */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '3px',
+                  background: '#FFF7ED',
+                  padding: '5px 2px',
+                  borderRadius: '8px',
+                  fontSize: '0.68rem',
+                  color: '#EA580C',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <Clock style={{ width: '11px', height: '11px', flexShrink: 0 }} />
+                <span>Active:</span>
+                <span style={{ fontWeight: 800 }}>{inProgressCount}</span>
+              </div>
+
+              {/* Completed */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '3px',
+                  background: '#ECFDF5',
+                  padding: '5px 2px',
+                  borderRadius: '8px',
+                  fontSize: '0.68rem',
+                  color: '#059669',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <CheckCheck style={{ width: '11px', height: '11px', flexShrink: 0 }} />
+                <span>Done:</span>
+                <span style={{ fontWeight: 800 }}>{completedCount}</span>
+              </div>
+
+              {/* Total Tasks */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '3px',
+                  background: '#F1F5F9',
+                  padding: '5px 2px',
+                  borderRadius: '8px',
+                  fontSize: '0.68rem',
+                  color: '#334155',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                <CheckSquare style={{ width: '11px', height: '11px', flexShrink: 0 }} />
+                <span>Total:</span>
+                <span style={{ fontWeight: 800 }}>{tasks.length}</span>
+              </div>
+            </div>
+
+            {/* Mobile Query Mode Switcher Chips */}
+            <div
+              style={{
+                display: 'flex',
+                gap: '6px',
+                padding: '6px 10px',
+                background: '#F8FAFC',
+                borderBottom: '1px solid #ECEEF2',
+                overflowX: 'auto',
+                flexShrink: 0
+              }}
+              className="kyara-mobile-chips-scroll"
+            >
+              <button
+                type="button"
+                onClick={() => changeAiQueryMode && changeAiQueryMode('auto')}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '99px',
+                  border: '1px solid',
+                  borderColor: aiQueryMode === 'auto' ? '#0284C7' : '#E2E8F0',
+                  background: aiQueryMode === 'auto' ? '#E0F2FE' : '#FFFFFF',
+                  color: aiQueryMode === 'auto' ? '#0369A1' : '#64748B',
+                  fontSize: '0.68rem',
+                  fontWeight: aiQueryMode === 'auto' ? 800 : 600,
+                  flexShrink: 0,
+                  cursor: 'pointer'
+                }}
+              >
+                🌐 All Data
+              </button>
+              <button
+                type="button"
+                onClick={() => changeAiQueryMode && changeAiQueryMode('production')}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '99px',
+                  border: '1px solid',
+                  borderColor: aiQueryMode === 'production' ? '#16A34A' : '#E2E8F0',
+                  background: aiQueryMode === 'production' ? '#DCFCE7' : '#FFFFFF',
+                  color: aiQueryMode === 'production' ? '#15803D' : '#64748B',
+                  fontSize: '0.68rem',
+                  fontWeight: aiQueryMode === 'production' ? 800 : 600,
+                  flexShrink: 0,
+                  cursor: 'pointer'
+                }}
+              >
+                ✂️ Production Data
+              </button>
+              <button
+                type="button"
+                onClick={() => changeAiQueryMode && changeAiQueryMode('accessory')}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '99px',
+                  border: '1px solid',
+                  borderColor: aiQueryMode === 'accessory' ? '#9333EA' : '#E2E8F0',
+                  background: aiQueryMode === 'accessory' ? '#F3E8FF' : '#FFFFFF',
+                  color: aiQueryMode === 'accessory' ? '#7E22CE' : '#64748B',
+                  fontSize: '0.68rem',
+                  fontWeight: aiQueryMode === 'accessory' ? 800 : 600,
+                  flexShrink: 0,
+                  cursor: 'pointer'
+                }}
+              >
+                🧵 Accessory Data
+              </button>
+            </div>
+
+            {/* Mobile Messages Stream */}
+            <div
+              style={{
+                flex: 1,
+                minHeight: 0,
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                padding: '10px 10px 6px 10px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                boxSizing: 'border-box'
+              }}
+              className="kyara-mobile-messages-scroll"
+            >
+              {displayedMessages.length === 0 ? (
+                <div style={{ textAlign: 'center', margin: 'auto 0', padding: '20px 10px' }}>
+                  <img
+                    src={KYARA_MODEL}
+                    alt="Kyara AI"
+                    style={{ width: '70px', height: '70px', borderRadius: '50%', border: '2px solid #00E5FF', margin: '0 auto 10px', objectFit: 'cover' }}
+                  />
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: '0 0 6px' }}>
+                    Kyara AI Assistant
+                  </h3>
+                  <p style={{ fontSize: '0.8rem', color: '#64748B', maxWidth: '300px', margin: '0 auto 14px', lineHeight: 1.4 }}>
+                    Main aapki factory ERP, lot status, stitching aur trims ki complete inquiry mein madad ke liye taiyar hoon.
+                  </p>
+                </div>
+              ) : (
+                displayedMessages.map((msg, idx) => {
+                  const isUser = msg.sender === 'user' || (msg.senderId && msg.senderId === activeUser?.id && !msg.isAi);
+                  return (
+                    <div
+                      key={msg.id || idx}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: isUser ? 'flex-end' : 'flex-start',
+                        gap: '4px',
+                        width: '100%',
+                        maxWidth: '100%',
+                        boxSizing: 'border-box'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          justifyContent: isUser ? 'flex-end' : 'flex-start',
+                          gap: '6px',
+                          width: '100%',
+                          maxWidth: '100%',
+                          boxSizing: 'border-box'
+                        }}
+                      >
+                        {!isUser && (
+                          <img
+                            src={KYARA_MODEL}
+                            alt="Kyara AI"
+                            style={{
+                              width: '26px',
+                              height: '26px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              flexShrink: 0,
+                              marginTop: '2px',
+                              border: '1.5px solid #00E5FF'
+                            }}
+                          />
+                        )}
+
+                        <div
+                          style={{
+                            maxWidth: isUser ? '86%' : 'calc(100% - 32px)',
+                            flex: isUser ? 'initial' : 1,
+                            minWidth: 0,
+                            padding: isUser ? '8px 12px' : '10px 12px',
+                            borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                            background: isUser ? '#E2E8F0' : '#FFFFFF',
+                            color: '#1E293B',
+                            fontSize: '0.82rem',
+                            lineHeight: 1.5,
+                            boxShadow: isUser ? 'none' : '0 1px 4px rgba(0,0,0,0.04)',
+                            border: isUser ? 'none' : '1px solid #ECEEF2',
+                            wordBreak: 'break-word',
+                            overflowWrap: 'break-word',
+                            boxSizing: 'border-box',
+                            overflow: 'hidden'
+                          }}
+                        >
+                          {/* Image Attachment Preview if user uploaded an image */}
+                          {msg.imageUrl && (
+                            <div style={{ marginBottom: '6px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #CBD5E1', maxWidth: '220px' }}>
+                              <img
+                                src={msg.imageUrl}
+                                alt="Attachment"
+                                style={{ width: '100%', maxHeight: '180px', objectFit: 'contain', display: 'block', cursor: 'pointer', background: '#0F172A' }}
+                                onClick={() => window.open(msg.imageUrl, '_blank')}
+                              />
+                            </div>
+                          )}
+
+                          {/* File Document Attachment Preview */}
+                          {msg.fileAttachment && !msg.imageUrl && (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 10px', background: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: '8px', marginBottom: '6px' }}>
+                              <FileText style={{ width: '14px', height: '14px', color: '#0284C7', flexShrink: 0 }} />
+                              <span style={{ fontSize: '0.72rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {msg.fileAttachment.name || 'Document'}
+                              </span>
+                            </div>
+                          )}
+
+                          {isUser ? (
+                            <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflowWrap: 'break-word' }}>{msg.text}</div>
+                          ) : (
+                            <PulseBotMessageRenderer
+                              text={msg.text}
+                              pdfInfo={msg.pdfAttachment}
+                              onSendFollowup={(promptText) => handleSendMessage(promptText)}
+                              onRegenerate={() => handleRegenerate(idx)}
+                              isLast={idx === displayedMessages.length - 1}
+                              messageId={msg.id}
+                            />
+                          )}
+                        </div>
+
+                        {isUser && (
+                          <img
+                            src={activeUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                            alt="User"
+                            style={{
+                              width: '24px',
+                              height: '24px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              flexShrink: 0,
+                              marginTop: '2px'
+                            }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+
+              {/* AI Thinking Phase Indicator on Mobile */}
+              {isAiTyping && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', background: '#FFFFFF', borderRadius: '12px', border: '1px solid #ECEEF2', width: 'fit-content' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#0284C7', animation: 'aiThinkingPulse 1.4s infinite ease-in-out' }} />
+                  <Sparkles style={{ width: '12px', height: '12px', color: '#0284C7' }} />
+                  <span style={{ fontSize: '0.74rem', color: '#334155', fontWeight: 600 }}>{THINKING_PHASES[thinkingPhaseIndex]}</span>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Mobile Quick Suggestion Prompts strip (Horizontally scrollable) */}
+            <div
+              style={{
+                display: 'flex',
+                gap: '6px',
+                padding: '6px 10px',
+                overflowX: 'auto',
+                background: '#FFFFFF',
+                borderTop: '1px solid #ECEEF2',
+                flexShrink: 0
+              }}
+              className="kyara-mobile-prompts-scroll"
+            >
+              {AI_SUGGESTED_PROMPTS.slice(0, 5).map((item, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleChipClick(item.prompt)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '99px',
+                    background: '#F1F5F9',
+                    border: '1px solid #E2E8F0',
+                    color: '#334155',
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    whiteSpace: 'nowrap',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    flexShrink: 0
+                  }}
+                >
+                  <span>{item.icon}</span>
+                  <span>{item.title}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Mobile Fixed Bottom Input Composer */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if ((inputMessage.trim() || attachedFile) && !isAiTyping) {
+                  handleSendMessage();
+                }
+              }}
+              style={{
+                padding: '8px 10px 10px 10px',
+                background: '#FFFFFF',
+                borderTop: '1px solid #ECEEF2',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                flexShrink: 0
+              }}
+            >
+              {/* Attachment Preview Box if file/document/image is selected */}
+              {attachedFile && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '5px 10px',
+                    background: '#EFF6FF',
+                    border: '1px solid #BFDBFE',
+                    borderRadius: '10px',
+                    gap: '8px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                    {attachedFile.isImage ? (
+                      <img
+                        src={attachedFile.dataUrl}
+                        alt="Preview"
+                        style={{ width: '30px', height: '30px', borderRadius: '6px', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div style={{ width: '30px', height: '30px', borderRadius: '6px', background: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1D4ED8' }}>
+                        <FileText style={{ width: '15px', height: '15px' }} />
+                      </div>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '200px' }}>
+                        {attachedFile.name}
+                      </div>
+                      <div style={{ fontSize: '0.62rem', color: '#64748B' }}>
+                        {(attachedFile.size / 1024).toFixed(0)} KB • Ready to inspect
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setAttachedFile(null)}
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      background: '#FFFFFF',
+                      border: '1px solid #CBD5E1',
+                      color: '#64748B',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      flexShrink: 0
+                    }}
+                    title="Remove file"
+                  >
+                    <X style={{ width: '12px', height: '12px' }} />
+                  </button>
+                </div>
+              )}
+
+              {/* Hidden file input for mobile */}
+              <input
+                type="file"
+                ref={mobileFileInputRef}
+                onChange={handleFileSelect}
+                accept="image/*,application/pdf,.doc,.docx,.txt"
+                style={{ display: 'none' }}
+              />
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                {/* Upload Button: Opens File/Photo Selector */}
+                <button
+                  type="button"
+                  onClick={() => mobileFileInputRef.current?.click()}
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: attachedFile ? '#DBEAFE' : '#F1F5F9',
+                    border: attachedFile ? '1.5px solid #2563EB' : '1px solid #E2E8F0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: attachedFile ? '#2563EB' : '#475569',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    transition: 'all 0.15s ease'
+                  }}
+                  title="Upload Document, Slip or Photo"
+                >
+                  <Paperclip style={{ width: '16px', height: '16px' }} />
+                </button>
+
+                <input
+                  type="text"
+                  placeholder={attachedFile ? `Ask about "${attachedFile.name}"...` : "Ask Kyara anything..."}
+                  value={inputMessage}
+                  onChange={(e) => setInputMessage(e.target.value)}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    padding: '9px 12px',
+                    borderRadius: '99px',
+                    border: '1px solid #E2E8F0',
+                    background: '#F8FAFC',
+                    fontSize: '0.82rem',
+                    color: '#1E293B',
+                    outline: 'none'
+                  }}
+                />
+
+                {/* Mic / Voice Recording Button */}
+                <button
+                  type="button"
+                  onClick={toggleVoiceRecording}
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: isListening ? '#FEE2E2' : '#F1F5F9',
+                    border: isListening ? '1.5px solid #EF4444' : '1px solid #E2E8F0',
+                    color: isListening ? '#DC2626' : '#475569',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0
+                  }}
+                  title="Voice Input"
+                >
+                  <Mic style={{ width: '16px', height: '16px' }} />
+                </button>
+
+                {/* Send Button */}
+                <button
+                  type="submit"
+                  disabled={(!inputMessage.trim() && !attachedFile) || isAiTyping}
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: ((inputMessage.trim() || attachedFile) && !isAiTyping)
+                      ? 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)'
+                      : '#E2E8F0',
+                    border: 'none',
+                    color: ((inputMessage.trim() || attachedFile) && !isAiTyping) ? '#FFFFFF' : '#94A3B8',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: ((inputMessage.trim() || attachedFile) && !isAiTyping) ? 'pointer' : 'not-allowed',
+                    flexShrink: 0,
+                    boxShadow: ((inputMessage.trim() || attachedFile) && !isAiTyping) ? '0 2px 8px rgba(37, 99, 235, 0.35)' : 'none'
+                  }}
+                  title="Send message"
+                >
+                  <Send style={{ width: '15px', height: '15px' }} />
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* Mobile Slide-Over Navigation Drawer */}
+        {isMobileSidebarOpen && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(15, 23, 42, 0.55)',
+              backdropFilter: 'blur(4px)',
+              zIndex: 9999
+            }}
+            onClick={() => setIsMobileSidebarOpen(false)}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                bottom: 0,
+                width: '280px',
+                background: '#FFFFFF',
+                boxShadow: '4px 0 20px rgba(0,0,0,0.15)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                padding: '16px 14px',
+                zIndex: 10000
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div>
+                {/* Header: User Profile & Close */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', paddingBottom: '12px', borderBottom: '1px solid #ECEEF2' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <img
+                      src={activeUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                      alt="User"
+                      style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
+                    />
+                    <div>
+                      <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A' }}>{activeUser?.name || 'User'}</div>
+                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{activeUser?.role || 'Manager'}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileSidebarOpen(false)}
+                    style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: '4px' }}
+                  >
+                    <X style={{ width: '18px', height: '18px' }} />
+                  </button>
+                </div>
+
+                {/* Nav Links */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {/* New Chat */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      if (typeof clearChat === 'function') {
+                        clearChat(targetChannelId);
+                        if (activeUser?.id) clearChat(`chan-ai-${activeUser.id}`);
+                        clearChat('chan-ai');
+                      }
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#475569',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <Plus style={{ width: '16px', height: '16px', color: '#2563EB' }} />
+                    <span>New Chat</span>
+                  </button>
+
+                  {/* Clear Chat */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      setShowClearConfirm(true);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#DC2626',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <Trash2 style={{ width: '16px', height: '16px', color: '#DC2626' }} />
+                    <span>Clear Chat</span>
+                  </button>
+
+                  {/* Kyara AI Chatbot */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      setMobileActiveTab('chat');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: '#EFF6FF',
+                      border: 'none',
+                      color: '#2563EB',
+                      fontSize: '0.82rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <MessageSquare style={{ width: '16px', height: '16px', color: '#2563EB' }} />
+                    <span>Kyara AI Chatbot</span>
+                  </button>
+
+                  {/* 3D Kyara Assistant */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      setMobileActiveTab('avatar');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#0284C7',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <Sparkles style={{ width: '16px', height: '16px', color: '#00E5FF' }} />
+                    <span>3D Kyara Assistant</span>
+                  </button>
+
+                  {/* Switch to Task Suite */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      switchToTaskManagement('alltasks');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#475569',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <CheckSquare style={{ width: '16px', height: '16px' }} />
+                    <span>Task Management Suite</span>
+                  </button>
+
+                  {/* Calendar */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      switchToTaskManagement('calendar');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#475569',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <CalendarIcon style={{ width: '16px', height: '16px' }} />
+                    <span>Calendar</span>
+                  </button>
+
+                  {/* Analytics */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      switchToTaskManagement('reports');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#475569',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <BarChart2 style={{ width: '16px', height: '16px' }} />
+                    <span>Analytics</span>
+                  </button>
+
+                  {/* Settings */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      switchToTaskManagement('settings');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#475569',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <Settings style={{ width: '16px', height: '16px' }} />
+                    <span>Settings</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Bottom of Drawer: Switch back to Web App */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileSidebarOpen(false);
+                  toggleDeviceMode();
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  fontSize: '0.82rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)'
+                }}
+              >
+                <Monitor style={{ width: '15px', height: '15px' }} />
+                <span>Switch to Web App</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Bottom Navigation Bar */}
+        <div
+          style={{
+            height: '56px',
+            background: '#FFFFFF',
+            borderTop: '1px solid #ECEEF2',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-around',
+            flexShrink: 0,
+            zIndex: 40
+          }}
+        >
+          {/* Chat Tab */}
+          <button
+            type="button"
+            onClick={() => setMobileActiveTab('chat')}
+            style={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '2px',
+              color: mobileActiveTab === 'chat' ? '#2563EB' : '#94A3B8',
+              cursor: 'pointer'
+            }}
+          >
+            <MessageSquare style={{ width: '18px', height: '18px' }} />
+            <span style={{ fontSize: '0.66rem', fontWeight: mobileActiveTab === 'chat' ? 800 : 600 }}>Chat</span>
+          </button>
+
+          {/* 3D Kyara */}
+          <button
+            type="button"
+            onClick={() => setMobileActiveTab('avatar')}
+            style={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '2px',
+              color: mobileActiveTab === 'avatar' ? '#0284C7' : '#94A3B8',
+              cursor: 'pointer'
+            }}
+          >
+            <Sparkles style={{ width: '18px', height: '18px' }} />
+            <span style={{ fontSize: '0.66rem', fontWeight: mobileActiveTab === 'avatar' ? 800 : 600 }}>3D Kyara</span>
+          </button>
+
+          {/* Tasks Suite */}
+          <button
+            type="button"
+            onClick={() => switchToTaskManagement('alltasks')}
+            style={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '2px',
+              color: '#94A3B8',
+              cursor: 'pointer'
+            }}
+          >
+            <CheckSquare style={{ width: '18px', height: '18px' }} />
+            <span style={{ fontSize: '0.66rem', fontWeight: 600 }}>Tasks</span>
+          </button>
+
+          {/* Clear Chat */}
+          <button
+            type="button"
+            onClick={() => setShowClearConfirm(true)}
+            style={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '2px',
+              color: '#DC2626',
+              cursor: 'pointer'
+            }}
+          >
+            <Trash2 style={{ width: '18px', height: '18px' }} />
+            <span style={{ fontSize: '0.66rem', fontWeight: 600 }}>Clear</span>
+          </button>
+
+          {/* Web App Switcher */}
+          <button
+            type="button"
+            onClick={toggleDeviceMode}
+            style={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '2px',
+              color: '#4F46E5',
+              cursor: 'pointer'
+            }}
+          >
+            <Monitor style={{ width: '18px', height: '18px' }} />
+            <span style={{ fontSize: '0.66rem', fontWeight: 700 }}>Web</span>
+          </button>
+        </div>
+      </div>
+    );
+
+    // If on a desktop screen (user clicked "Convert to Mobile App" on desktop),
+    // wrap inside the Smartphone Simulator Frame!
+    if (isDesktopScreen) {
+      return (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '100vw',
+            height: '100vh',
+            background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+            position: 'relative',
+            overflow: 'hidden',
+            padding: '14px 16px'
+          }}
+        >
+          {/* Top Simulator Control Bar */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              width: '100%',
+              maxWidth: '430px',
+              marginBottom: '10px',
+              padding: '6px 14px',
+              background: 'rgba(255, 255, 255, 0.08)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              borderRadius: '99px',
+              color: '#FFFFFF'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.76rem', fontWeight: 700 }}>
+              <Smartphone style={{ width: '14px', height: '14px', color: '#38BDF8' }} />
+              <span>📱 Mobile App Mode Active</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleDeviceMode}
+              style={{
+                padding: '5px 14px',
+                borderRadius: '99px',
+                background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                border: 'none',
+                color: '#FFFFFF',
+                fontSize: '0.74rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                boxShadow: '0 2px 10px rgba(16, 185, 129, 0.4)'
+              }}
+              title="Return to Desktop Web App"
+            >
+              <Monitor style={{ width: '13px', height: '13px' }} />
+              <span>Switch to Web App</span>
+            </button>
+          </div>
+
+          {/* Smartphone Chassis Frame */}
+          <div
+            style={{
+              width: '414px',
+              maxWidth: '96vw',
+              height: 'calc(100vh - 70px)',
+              maxHeight: '880px',
+              borderRadius: '46px',
+              border: '10px solid #1E293B',
+              boxShadow: '0 25px 70px -10px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(255, 255, 255, 0.1)',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              background: '#F8FAFC',
+              position: 'relative'
+            }}
+          >
+            {mobileInnerContent}
+          </div>
+        </div>
+      );
+    }
+
+    // On real mobile screens, render full viewport
+    return (
+      <div style={{ width: '100vw', height: '100vh', overflow: 'hidden' }}>
+        {mobileInnerContent}
+      </div>
+    );
+  };
+
+  // If in Mobile App Mode, render dedicated mobile experience
+  if (isMobileView) {
+    return (
+      <div
+        className="kyara-app-container kyara-mobile-mode-container"
+        style={{
+          width: '100vw',
+          height: '100vh',
+          overflow: 'hidden',
+          background: (typeof window !== 'undefined' && window.innerWidth > 768) ? '#0F172A' : '#F8FAFC',
+          fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+        }}
+      >
+        {renderMobileApp()}
+
+        {/* High-Tech Cybernetic HUD Notification */}
+        <KyaraHudNotification
+          notification={hudNotification}
+          onDismiss={() => setHudNotification(null)}
+          onOpenNotificationsDrawer={onOpenNotifications}
+        />
+
+        {/* Holographic 3D Kyara Assistant Modal */}
+        <KyaraHolographicModal
+          isOpen={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onSelectAction={(actionType, promptText) => {
+            if (actionType === 'ask') {
+              const inputEl = document.querySelector('input[placeholder*="Ask Kyara"]');
+              if (inputEl) inputEl.focus();
+            }
+          }}
+        />
+
+        {/* Full-Screen 3D AI Assistant Virtual Human Stage Modal */}
+        <Kyara3DStageModal
+          isOpen={is3DStageOpen}
+          onClose={() => setIs3DStageOpen(false)}
+          chatMessages={displayedMessages}
+          onSendMessage={(text) => handleSendMessage(text)}
+          isAiTyping={isAiTyping}
+          isUserTyping={Boolean(inputMessage && inputMessage.trim().length > 0)}
+          userInput={inputMessage}
+          activeUser={activeUser}
+        />
+
+        {/* Clear Chat Confirmation Modal */}
+        {showClearConfirm && (
+          <div
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(15, 23, 42, 0.55)',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 99999
+            }}
+            onClick={() => setShowClearConfirm(false)}
+          >
+            <div
+              style={{
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: '20px',
+                padding: '26px 28px',
+                maxWidth: '420px',
+                width: '90%',
+                boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
+                textAlign: 'center'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                style={{
+                  width: '52px',
+                  height: '52px',
+                  borderRadius: '50%',
+                  background: '#FEE2E2',
+                  color: '#DC2626',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  margin: '0 auto 16px',
+                  boxShadow: '0 4px 12px rgba(220, 38, 38, 0.15)'
+                }}
+              >
+                <Trash2 style={{ width: '26px', height: '26px' }} />
+              </div>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A', margin: '0 0 8px' }}>
+                Clear Kyara AI Chat?
+              </h3>
+              <p style={{ fontSize: '0.86rem', color: '#64748B', lineHeight: '1.5', margin: '0 0 22px' }}>
+                Kya aap is conversation ke sabhi messages ko clear karna chahte hain? Yeh chat history delete ho jayegi aur wapas nahi aayegi.
+              </p>
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowClearConfirm(false)}
+                  style={{
+                    padding: '10px 20px',
+                    borderRadius: '12px',
+                    border: '1px solid #CBD5E1',
+                    background: '#FFFFFF',
+                    color: '#334155',
+                    fontSize: '0.86rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmClearChat}
+                  style={{
+                    padding: '10px 22px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+                    color: '#FFFFFF',
+                    fontSize: '0.86rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 14px rgba(220, 38, 38, 0.35)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  Yes, Clear Chat
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="kyara-app-container"
+      style={{
+        display: 'flex',
+        height: '100vh',
+        width: '100vw',
+        overflow: 'hidden',
+        background: '#F4F5F9',
+        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        color: '#1E293B'
+      }}
+    >
+      {/* ======================================================================
+         LEFT SIDEBAR (DAILY AI / KYARA AI STYLE)
+         ====================================================================== */}
+      <aside
+        className="kyara-sidebar"
+        style={{
+          width: '215px',
+          background: '#FFFFFF',
+          borderRight: '1px solid #ECEEF2',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          padding: '1.25rem 0.85rem',
+          flexShrink: 0,
+          zIndex: 40
+        }}
+      >
+        {/* Top: Logo & Main Navigation Links */}
+        <div>
+          {/* Brand Logo with Glowing Aurora Dot */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '9px',
+              padding: '0 0.5rem 1.4rem 0.5rem',
+              cursor: 'pointer'
+            }}
+            onClick={() => setActiveSidebarTab('dashboard')}
+          >
+            {/* Aurora Dot */}
+            <div
+              style={{
+                width: '18px',
+                height: '18px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #6B8BFF 0%, #FF8FAB 50%, #FFA877 100%)',
+                boxShadow: '0 0 12px rgba(255, 143, 171, 0.65)'
+              }}
+            />
+            <span
+              style={{
+                fontSize: '0.96rem',
+                fontWeight: 800,
+                letterSpacing: '0.04em',
+                color: '#1E293B',
+                fontFamily: 'system-ui, -apple-system, sans-serif'
+              }}
+            >
+              KYARA AI
+            </span>
+          </div>
+
+          {/* Navigation Items List */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+            {/* + New Chat Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveSidebarTab('dashboard');
+                if (typeof clearChat === 'function') {
+                  clearChat(targetChannelId);
+                  if (activeUser?.id) clearChat(`chan-ai-${activeUser.id}`);
+                  clearChat('chan-ai');
+                }
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <Plus style={{ width: '16px', height: '16px' }} />
+              <span>New Chat</span>
+            </button>
+
+            {/* Clear Chat Button in Sidebar */}
+            <button
+              type="button"
+              onClick={() => setShowClearConfirm(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#DC2626',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+              title="Clear all messages in this conversation"
+            >
+              <Trash2 style={{ width: '15px', height: '15px', color: '#DC2626' }} />
+              <span>Clear Chat</span>
+            </button>
+
+            {/* Dashboard (Active Pill with Glowing Sunset Gradient) */}
+            <button
+              type="button"
+              onClick={() => setActiveSidebarTab('dashboard')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '9px 16px',
+                borderRadius: '99px',
+                border: 'none',
+                fontSize: '0.86rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                textAlign: 'left',
+                background: activeSidebarTab === 'dashboard'
+                  ? 'linear-gradient(90deg, #6B8BFF 0%, #FF8FAB 50%, #FFA877 100%)'
+                  : 'transparent',
+                color: activeSidebarTab === 'dashboard' ? '#FFFFFF' : '#64748B',
+                boxShadow: activeSidebarTab === 'dashboard'
+                  ? '0 6px 20px rgba(255, 143, 171, 0.45), 0 2px 8px rgba(107, 139, 255, 0.35)'
+                  : 'none',
+                transition: 'all 0.2s ease'
+              }}
+            >
+              <LayoutDashboard style={{ width: '17px', height: '17px', color: activeSidebarTab === 'dashboard' ? '#FFFFFF' : '#64748B' }} />
+              <span>Dashboard</span>
+            </button>
+
+            {/* 3D Digital Human Kyara Stage */}
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof switchToDesktopAssistant === 'function') {
+                  switchToDesktopAssistant();
+                } else {
+                  setIs3DStageOpen(true);
+                }
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '9px 14px',
+                borderRadius: '99px',
+                background: 'rgba(0, 229, 255, 0.08)',
+                border: '1px solid rgba(0, 229, 255, 0.25)',
+                color: '#0284C7',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.18s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Sparkles style={{ width: '16px', height: '16px', color: '#00E5FF' }} />
+                <span>3D Kyara Assistant</span>
+              </div>
+              <span style={{ fontSize: '0.62rem', background: '#00E5FF', color: '#0F172A', padding: '1px 6px', borderRadius: '99px', fontWeight: 800 }}>
+                FULL 3D
+              </span>
+            </button>
+
+            {/* Project */}
+            <button
+              type="button"
+              onClick={() => {
+                switchToTaskManagement('alltasks');
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <FolderKanban style={{ width: '16px', height: '16px' }} />
+              <span>Project</span>
+            </button>
+
+            {/* Task */}
+            <button
+              type="button"
+              onClick={() => {
+                switchToTaskManagement('mytasks');
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <CheckSquare style={{ width: '16px', height: '16px' }} />
+              <span>Task</span>
+            </button>
+
+            {/* AI Models */}
+            <button
+              type="button"
+              onClick={() => setIsVariantModalOpen(true)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <Sparkles style={{ width: '16px', height: '16px' }} />
+              <span>AI Models</span>
+            </button>
+
+            {/* Calendar */}
+            <button
+              type="button"
+              onClick={() => switchToTaskManagement('calendar')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <CalendarIcon style={{ width: '16px', height: '16px' }} />
+              <span>Calendar</span>
+            </button>
+
+            {/* Analytics */}
+            <button
+              type="button"
+              onClick={() => switchToTaskManagement('reports')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <BarChart2 style={{ width: '16px', height: '16px' }} />
+              <span>Analytics</span>
+            </button>
+
+            {/* Document */}
+            <button
+              type="button"
+              onClick={() => switchToTaskManagement('workspace')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+            >
+              <FileText style={{ width: '16px', height: '16px' }} />
+              <span>Document</span>
+            </button>
+
+            {/* Team / Omnichannel Messenger */}
+            <button
+              type="button"
+              onClick={() => setActiveSidebarTab(activeSidebarTab === 'team' ? 'dashboard' : 'team')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '8px 14px',
+                borderRadius: '99px',
+                background: activeSidebarTab === 'team' ? '#EFF6FF' : 'transparent',
+                border: 'none',
+                color: activeSidebarTab === 'team' ? '#2563EB' : '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: activeSidebarTab === 'team' ? 800 : 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+              title="View all team channels & direct messages"
+            >
+              <Users style={{ width: '16px', height: '16px' }} />
+              <span>Team</span>
+            </button>
+          </nav>
+        </div>
+
+        {/* Bottom Section: Settings, Help & Switch to Task Management Suite */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '1rem', borderTop: '1px solid #ECEEF2' }}>
+          <button
+            type="button"
+            onClick={() => switchToTaskManagement('settings')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '7px 14px',
+              borderRadius: '99px',
+              background: 'transparent',
+              border: 'none',
+              color: '#64748B',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              textAlign: 'left'
+            }}
+            className="kyara-nav-link"
+          >
+            <Settings style={{ width: '16px', height: '16px' }} />
+            <span>Setting</span>
+          </button>
+
+          {/* Prominent Switch to Task Management Button */}
+          <button
+            type="button"
+            onClick={() => switchToTaskManagement()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '8px 12px',
+              borderRadius: '12px',
+              background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%)',
+              border: '1px solid rgba(37, 99, 235, 0.25)',
+              color: '#2563EB',
+              fontSize: '0.74rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              transition: 'all 0.18s ease'
+            }}
+            title="Switch to full Task Management Suite"
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <CheckSquare style={{ width: '14px', height: '14px' }} />
+              <span>Task Suite</span>
+            </div>
+            <ArrowRight style={{ width: '12px', height: '12px' }} />
+          </button>
+        </div>
+      </aside>
+
+      {/* ======================================================================
+         CENTER & RIGHT MAIN WORKSPACE
+         ====================================================================== */}
+      <div
+        className="kyara-main-workspace"
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0,
+          height: '100vh',
+          overflow: 'hidden'
+        }}
+      >
+        {/* Top Header Bar */}
+        <header
+          style={{
+            height: '60px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 1.5rem',
+            background: 'transparent',
+            flexShrink: 0
+          }}
+        >
+          {/* Greeting: Good Morning, NexUxlab */}
+          <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span>{getGreeting()},</span>
+            <span style={{ color: '#0F172A', fontWeight: 800 }}>{activeUser?.name || 'NexUxlab'}</span>
+          </div>
+
+          {/* Search Pill: Search task, project, notes */}
+          <div
+            style={{
+              position: 'relative',
+              width: '340px',
+              maxWidth: '360px'
+            }}
+          >
+            <Search
+              style={{
+                position: 'absolute',
+                left: '14px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                width: '15px',
+                height: '15px',
+                color: '#94A3B8'
+              }}
+            />
+            <input
+              type="text"
+              placeholder="Search task, project, notes"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '8px 14px 8px 36px',
+                borderRadius: '99px',
+                border: '1px solid #E2E8F0',
+                background: '#FFFFFF',
+                fontSize: '0.82rem',
+                color: '#1E293B',
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.02)',
+                outline: 'none',
+                boxSizing: 'border-box'
+              }}
+            />
+          </div>
+
+          {/* Top Right: Notification Bell & User Profile Pill */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {/* Quick Switcher to 3D Digital Human Assistant */}
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof switchToDesktopAssistant === 'function') {
+                  switchToDesktopAssistant();
+                } else {
+                  setIs3DStageOpen(true);
+                }
+              }}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '99px',
+                background: 'linear-gradient(135deg, #0284c7 0%, #00E5FF 100%)',
+                border: 'none',
+                color: '#FFFFFF',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                boxShadow: '0 2px 10px rgba(0, 229, 255, 0.35)',
+                transition: 'all 0.18s ease'
+              }}
+              title="Launch Full 3D Digital Human Assistant Stage"
+            >
+              <Sparkles style={{ width: '13px', height: '13px' }} />
+              <span>3D Digital Human</span>
+            </button>
+
+            {/* Quick Switcher back to Tasks */}
+            <button
+              type="button"
+              onClick={() => switchToTaskManagement()}
+              style={{
+                padding: '5px 12px',
+                borderRadius: '99px',
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                color: '#2563EB',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px'
+              }}
+              title="Open full Task Management Suite"
+            >
+              <CheckSquare style={{ width: '13px', height: '13px' }} />
+              <span>Tasks</span>
+            </button>
+
+            {/* Convert Mobile App / Switch to Web App Button */}
+            <button
+              type="button"
+              onClick={toggleDeviceMode}
+              style={{
+                padding: '7px 16px',
+                borderRadius: '99px',
+                background: isMobileView
+                  ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
+                  : 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
+                border: 'none',
+                color: '#FFFFFF',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '7px',
+                boxShadow: isMobileView
+                  ? '0 3px 12px rgba(16, 185, 129, 0.4)'
+                  : '0 3px 12px rgba(99, 102, 241, 0.4)',
+                transition: 'all 0.18s ease'
+              }}
+              title={isMobileView ? "Switch back to full Web App layout" : "Convert entire Web App into Mobile App UI"}
+            >
+              {isMobileView ? (
+                <>
+                  <Monitor style={{ width: '14px', height: '14px' }} />
+                  <span>Convert to Web App</span>
+                </>
+              ) : (
+                <>
+                  <Smartphone style={{ width: '14px', height: '14px' }} />
+                  <span>Convert to Mobile App</span>
+                </>
+              )}
+            </button>
+
+            {/* Notification Bell (Opens Notification Drawer with real-time AI responses) */}
+            <button
+              type="button"
+              onClick={() => onOpenNotifications?.()}
+              style={{
+                position: 'relative',
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+              }}
+              title="Open Notifications & AI Intel Drawer"
+            >
+              <Bell style={{ width: '16px', height: '16px', color: '#475569' }} />
+              {unreadCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '8px',
+                    right: '8px',
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    background: '#EF4444'
+                  }}
+                />
+              )}
+            </button>
+
+            {/* User Profile Pill */}
+            <div
+              onClick={() => setViewingUserProfile(activeUser?.id)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '9px',
+                padding: '3px 10px 3px 4px',
+                borderRadius: '99px',
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                cursor: 'pointer',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+              }}
+            >
+              <img
+                src={activeUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                alt={activeUser?.name || 'NexUxlab'}
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '50%',
+                  objectFit: 'cover'
+                }}
+              />
+              <div style={{ textAlign: 'left', lineHeight: 1.15 }}>
+                <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#1E293B', whiteSpace: 'nowrap' }}>
+                  {activeUser?.name || 'NexUxlab'}
+                </div>
+                <div style={{ fontSize: '0.66rem', color: '#94A3B8', fontWeight: 600 }}>
+                  {activeUser?.role === 'Admin' ? 'Product Designer' : (activeUser?.role || 'Product Designer')}
+                </div>
+              </div>
+              <ChevronDown style={{ width: '14px', height: '14px', color: '#94A3B8', marginLeft: '2px' }} />
+            </div>
+          </div>
+        </header>
+
+        {/* If user clicked 'team', render full WhatsApp-style team channels roster */}
+        {activeSidebarTab === 'team' ? (
+          <div style={{ flex: 1, minHeight: 0, padding: '0 1.5rem 1.5rem', overflow: 'hidden' }}>
+            <div style={{ height: '100%', background: '#FFFFFF', borderRadius: '24px', overflow: 'hidden', border: '1px solid #ECEEF2' }}>
+              <ChatView />
+            </div>
+          </div>
+        ) : (
+          /* ======================================================================
+             THE EXACT KYARA AI THEME LAYOUT (MATCHING UPLOADED IMAGE)
+             ====================================================================== */
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              gap: '16px',
+              padding: '0 1.5rem 1.5rem 1.5rem',
+              overflow: 'hidden',
+              minHeight: 0
+            }}
+          >
+            {/* Center Area: 4 Top KPI Cards + Main Chat Workspace */}
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+                minWidth: 0,
+                height: '100%',
+                overflow: 'hidden'
+              }}
+            >
+              {/* 4 Metric Cards Row */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gap: '14px',
+                  flexShrink: 0
+                }}
+              >
+                {/* Card 1: Task Today */}
+                <div
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: '18px',
+                    padding: '14px 18px',
+                    border: '1px solid #ECEEF2',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ width: '24px', height: '24px', borderRadius: '7px', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#4F46E5' }}>
+                      <ListTodo style={{ width: '14px', height: '14px' }} />
+                    </div>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>Tasks Today</span>
+                  </div>
+                  <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', marginTop: '2px' }}>
+                    {todayTasksCount}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#4F46E5', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                    <span>●</span>
+                    <span>Scheduled for today</span>
+                  </div>
+                </div>
+
+                {/* Card 2: In Progress */}
+                <div
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: '18px',
+                    padding: '14px 18px',
+                    border: '1px solid #ECEEF2',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ width: '24px', height: '24px', borderRadius: '7px', background: '#FFF7ED', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#EA580C' }}>
+                      <Clock style={{ width: '14px', height: '14px' }} />
+                    </div>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>In Progress</span>
+                  </div>
+                  <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', marginTop: '2px' }}>
+                    {inProgressCount}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#EA580C', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                    <span>●</span>
+                    <span>Active execution</span>
+                  </div>
+                </div>
+
+                {/* Card 3: Completed */}
+                <div
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: '18px',
+                    padding: '14px 18px',
+                    border: '1px solid #ECEEF2',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ width: '24px', height: '24px', borderRadius: '7px', background: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
+                      <CheckCheck style={{ width: '14px', height: '14px' }} />
+                    </div>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>Completed</span>
+                  </div>
+                  <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', marginTop: '2px' }}>
+                    {completedCount}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#059669', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                    <span>●</span>
+                    <span>Finished & verified</span>
+                  </div>
+                </div>
+
+                {/* Card 4: Focus Time / Total Tasks */}
+                <div
+                  style={{
+                    background: '#FFFFFF',
+                    borderRadius: '18px',
+                    padding: '14px 18px',
+                    border: '1px solid #ECEEF2',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ width: '24px', height: '24px', borderRadius: '7px', background: '#F0F9FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0284C7' }}>
+                      <Clock style={{ width: '14px', height: '14px' }} />
+                    </div>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>{focusLabel}</span>
+                  </div>
+                  <div style={{ fontSize: '1.55rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', marginTop: '2px' }}>
+                    {focusDisplay}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: '#0284C7', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                    <span>●</span>
+                    <span>{focusSub}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Main AI Chat Workspace Container */}
+              <div
+                style={{
+                  flex: 1,
+                  background: '#F6F8FB',
+                  borderRadius: '24px',
+                  border: '1px solid #ECEEF2',
+                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.02)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  position: 'relative'
+                }}
+              >
+                {/* Top Bar with AI Module Switcher (All / Production / Accessory) */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '12px 18px 0 18px',
+                    flexShrink: 0
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setChatLayoutMode(chatLayoutMode === 'split3d' ? 'standard' : 'split3d')}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: chatLayoutMode === 'split3d' ? '#E0F2FE' : '#FFFFFF',
+                      border: '1px solid ' + (chatLayoutMode === 'split3d' ? '#BAE6FD' : '#E2E8F0'),
+                      borderRadius: '99px',
+                      padding: '4px 11px',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      color: chatLayoutMode === 'split3d' ? '#0284C7' : '#64748B',
+                      cursor: 'pointer',
+                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)'
+                    }}
+                    title="Toggle Split-Screen 3D Full-Body Stage"
+                  >
+                    <Bot style={{ width: '13px', height: '13px' }} />
+                    <span>{chatLayoutMode === 'split3d' ? 'Chat View' : '3D Split View'}</span>
+                  </button>
+
+                  {/* Prominent Module Switcher */}
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '3px',
+                      background: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '99px',
+                      padding: '3px 4px',
+                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)'
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => changeAiQueryMode && changeAiQueryMode('auto')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '0.72rem',
+                        fontWeight: aiQueryMode === 'auto' ? 800 : 600,
+                        background: aiQueryMode === 'auto' ? '#0284C7' : 'transparent',
+                        color: aiQueryMode === 'auto' ? '#FFFFFF' : '#64748B',
+                        border: 'none',
+                        cursor: 'pointer',
+                        boxShadow: aiQueryMode === 'auto' ? '0 2px 6px rgba(2, 132, 199, 0.28)' : 'none',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Smart Auto-route across all modules"
+                    >
+                      <span>🌐 All Data</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => changeAiQueryMode && changeAiQueryMode('production')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '0.72rem',
+                        fontWeight: aiQueryMode === 'production' ? 800 : 600,
+                        background: aiQueryMode === 'production' ? '#16A34A' : 'transparent',
+                        color: aiQueryMode === 'production' ? '#FFFFFF' : '#64748B',
+                        border: 'none',
+                        cursor: 'pointer',
+                        boxShadow: aiQueryMode === 'production' ? '0 2px 6px rgba(22, 163, 74, 0.28)' : 'none',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Garment Production (Cutting, Lots, Job Orders, WIP)"
+                    >
+                      <span>✂️ Production Data</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => changeAiQueryMode && changeAiQueryMode('accessory')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '0.72rem',
+                        fontWeight: aiQueryMode === 'accessory' ? 800 : 600,
+                        background: aiQueryMode === 'accessory' ? '#8B5CF6' : 'transparent',
+                        color: aiQueryMode === 'accessory' ? '#FFFFFF' : '#64748B',
+                        border: 'none',
+                        cursor: 'pointer',
+                        boxShadow: aiQueryMode === 'accessory' ? '0 2px 6px rgba(139, 92, 246, 0.28)' : 'none',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Trims & Accessories (Stock, Godown Racks, Issue Logs)"
+                    >
+                      <span>🧵 Accessory Data</span>
+                    </button>
+                  </div>
+
+                  {/* Clear Chat Button in Header */}
+                  <button
+                    type="button"
+                    onClick={() => setShowClearConfirm(true)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: '#FFFFFF',
+                      border: '1px solid #FECACA',
+                      borderRadius: '99px',
+                      padding: '4px 11px',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      color: '#DC2626',
+                      cursor: 'pointer',
+                      boxShadow: '0 1px 3px rgba(220, 38, 38, 0.08)',
+                      transition: 'all 0.15s ease'
+                    }}
+                    title="Clear all messages in this conversation"
+                    className="kyara-clear-chat-pill"
+                  >
+                    <Trash2 style={{ width: '13px', height: '13px', color: '#DC2626' }} />
+                    <span>Clear Chat</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsFullscreen(!isFullscreen)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: '#94A3B8',
+                      padding: '4px'
+                    }}
+                    title="Fullscreen"
+                  >
+                    <Maximize2 style={{ width: '16px', height: '16px' }} />
+                  </button>
+                </div>
+
+                {/* Floating Tooling Pill (Right edge) */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    right: '18px',
+                    top: '55%',
+                    transform: 'translateY(-50%)',
+                    background: '#FFFFFF',
+                    borderRadius: '99px',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                    border: '1px solid #ECEEF2',
+                    padding: '8px 5px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                    zIndex: 10
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setIs3DStageOpen(true)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#0284C7' }}
+                    title="Open Full-Screen 3D AI Virtual Assistant"
+                  >
+                    <Wand2 style={{ width: '15px', height: '15px' }} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIs3DStageOpen(true)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#64748B' }}
+                    title="AI Assistant 3D Stage"
+                  >
+                    <Sliders style={{ width: '15px', height: '15px' }} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(true)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#64748B' }}
+                    title="Assistant Settings"
+                  >
+                    <Settings style={{ width: '15px', height: '15px' }} />
+                  </button>
+                </div>
+
+                {/* Messages Stream Area */}
+                <div
+                  ref={chatStreamRef}
+                  onScroll={handleChatScroll}
+                  style={{
+                    flex: 1,
+                    overflowY: 'auto',
+                    padding: '10px 24px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '14px',
+                    position: 'relative'
+                  }}
+                >
+                  {/* High-Tech 3D Neural Link Status Banner */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '8px 14px',
+                      borderRadius: '16px',
+                      background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.06) 0%, rgba(0, 229, 255, 0.08) 100%)',
+                      border: '1px solid rgba(0, 229, 255, 0.25)',
+                      marginTop: '4px',
+                      marginBottom: '8px',
+                      position: 'relative',
+                      zIndex: 5
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span
+                        style={{
+                          width: '8px',
+                          height: '8px',
+                          borderRadius: '50%',
+                          background: isAiTyping ? '#3B82F6' : '#00E5FF',
+                          boxShadow: '0 0 10px #00E5FF',
+                          animation: 'pulse 1.2s infinite'
+                        }}
+                      />
+                      <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0369A1', letterSpacing: '0.02em' }}>
+                        KYARA 3D FULL-BODY AI ASSISTANT
+                      </span>
+                      <span style={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600 }}>
+                        {isAiTyping ? '• Processing response...' : '• Real-time Rig Active'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRightPanelTab('avatar3d');
+                          setIs3DStageOpen(true);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          background: '#FFFFFF',
+                          border: '1px solid #BAE6FD',
+                          borderRadius: '99px',
+                          padding: '4px 10px',
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          color: '#0284C7',
+                          cursor: 'pointer',
+                          boxShadow: '0 1px 4px rgba(2, 132, 199, 0.1)'
+                        }}
+                        title="Open Fullscreen 3D Stage"
+                      >
+                        <Sparkles style={{ width: '11px', height: '11px' }} />
+                        <span>Full Stage</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Empty State: Real-Time Kyara AI Hub (When no messages yet) */}
+                  {displayedMessages.length === 0 && (
+                    <div
+                      style={{
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '24px 16px',
+                        textAlign: 'center'
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '74px',
+                          height: '74px',
+                          borderRadius: '50%',
+                          padding: '3px',
+                          background: 'linear-gradient(135deg, #0284C7 0%, #00E5FF 100%)',
+                          boxShadow: '0 0 24px rgba(0, 229, 255, 0.45)',
+                          marginBottom: '12px'
+                        }}
+                      >
+                        <img
+                          src={KYARA_AVATAR}
+                          alt="Kyara AI"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            borderRadius: '50%',
+                            objectFit: 'cover',
+                            objectPosition: 'center 10%'
+                          }}
+                        />
+                        <span
+                          style={{
+                            position: 'absolute',
+                            bottom: '2px',
+                            right: '2px',
+                            width: '12px',
+                            height: '12px',
+                            borderRadius: '50%',
+                            background: '#10B981',
+                            border: '2px solid #FFFFFF'
+                          }}
+                        />
+                      </div>
+
+                      <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', margin: '0 0 6px 0' }}>
+                        Kyara AI Enterprise Copilot
+                      </h3>
+                      <p style={{ fontSize: '0.84rem', color: '#64748B', maxWidth: '440px', lineHeight: 1.5, margin: '0 0 16px 0' }}>
+                        Direct real-time connection to your MySQL database, garment production lots, cutting floor, and accessory stock.
+                      </p>
+
+                      {/* Real Database Telemetry Badges */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '20px' }}>
+                        <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '4px 11px', borderRadius: '99px', background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' }}>
+                          ● MySQL Database: {tasks.length} Live Tasks
+                        </span>
+                        <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '4px 11px', borderRadius: '99px', background: '#F0F9FF', color: '#0284C7', border: '1px solid #BAE6FD' }}>
+                          ● Active Module: {aiQueryMode === 'production' ? '✂️ Production' : aiQueryMode === 'accessory' ? '🧵 Accessory' : '🌐 All Data'}
+                        </span>
+                      </div>
+
+                      {/* Exact Original AI Suggested Prompts from Previous ChatView */}
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(2, 1fr)',
+                          gap: '10px',
+                          maxWidth: '680px',
+                          width: '100%',
+                          textAlign: 'left'
+                        }}
+                      >
+                        {AI_SUGGESTED_PROMPTS.map((item, idx) => (
+                          <div
+                            key={idx}
+                            onClick={() => handleSendMessage(item.prompt)}
+                            style={{
+                              padding: '12px 14px',
+                              borderRadius: '14px',
+                              background: '#FFFFFF',
+                              border: '1px solid #ECEEF2',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '10px',
+                              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.02)',
+                              transition: 'all 0.15s ease'
+                            }}
+                            className="kyara-chip-btn"
+                          >
+                            <span style={{ fontSize: '1.35rem', flexShrink: 0, marginTop: '2px' }}>{item.icon}</span>
+                            <div>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#1E293B' }}>{item.title}</div>
+                              <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '3px', lineHeight: 1.35 }}>{item.desc}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Render Live Real-Time Message Thread */}
+                  {displayedMessages.map((msg, idx) => {
+                    const isUser = msg.sender === 'user' || (msg.senderId && msg.senderId === activeUser?.id && !msg.isAi);
+
+                    return (
+                      <div
+                        key={msg.id || `msg-${Math.random()}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '10px',
+                          justifyContent: isUser ? 'flex-end' : 'flex-start',
+                          paddingLeft: isUser ? '80px' : '0',
+                          paddingRight: isUser ? '0' : '80px'
+                        }}
+                      >
+                        {!isUser && (
+                          <img
+                            src={KYARA_AVATAR}
+                            alt="Kyara AI"
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              objectPosition: 'center 10%',
+                              flexShrink: 0,
+                              marginTop: '2px',
+                              border: '1.5px solid rgba(0, 229, 255, 0.45)',
+                              boxShadow: '0 2px 8px rgba(0, 229, 255, 0.25)',
+                              background: '#0B132B'
+                            }}
+                          />
+                        )}
+
+                        <div
+                          style={{
+                            maxWidth: isUser ? '75%' : '88%',
+                            width: isUser ? 'auto' : '100%',
+                            padding: isUser ? '10px 16px' : '14px 18px',
+                            borderRadius: isUser ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                            background: isUser ? '#E6E9EE' : '#FFFFFF',
+                            color: '#1E293B',
+                            fontSize: '0.88rem',
+                            lineHeight: 1.6,
+                            boxShadow: isUser ? 'none' : '0 2px 12px rgba(0,0,0,0.04)',
+                            border: isUser ? 'none' : '1px solid #ECEEF2',
+                            wordBreak: 'break-word',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          {/* Image Attachment Preview if user uploaded an image */}
+                          {msg.imageUrl && (
+                            <div style={{ marginBottom: '8px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #CBD5E1', maxWidth: '320px' }}>
+                              <img
+                                src={msg.imageUrl}
+                                alt="Attachment"
+                                style={{ width: '100%', maxHeight: '240px', objectFit: 'contain', display: 'block', cursor: 'pointer', background: '#0F172A' }}
+                                onClick={() => window.open(msg.imageUrl, '_blank')}
+                              />
+                            </div>
+                          )}
+
+                          {/* File Document Attachment Preview */}
+                          {msg.fileAttachment && !msg.imageUrl && (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: '10px', marginBottom: '8px' }}>
+                              <FileText style={{ width: '16px', height: '16px', color: '#0284C7', flexShrink: 0 }} />
+                              <span style={{ fontSize: '0.78rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {msg.fileAttachment.name || 'Document'}
+                              </span>
+                            </div>
+                          )}
+
+                          {isUser ? (
+                            <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
+                          ) : (
+                            <PulseBotMessageRenderer
+                              text={msg.text}
+                              pdfInfo={msg.pdfAttachment}
+                              onSendFollowup={(promptText) => handleSendMessage(promptText)}
+                              onRegenerate={() => handleRegenerate(idx)}
+                              isLast={idx === displayedMessages.length - 1}
+                              messageId={msg.id}
+                            />
+                          )}
+                        </div>
+
+                        {isUser && (
+                          <img
+                            src={activeUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                            alt="User"
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              flexShrink: 0,
+                              marginTop: '2px',
+                              border: '1.5px solid #FFFFFF'
+                            }}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* Enhanced Multi-Stage Thinking Indicator */}
+                  {isAiTyping && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <img
+                        src={KYARA_AVATAR}
+                        alt="Kyara AI"
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                          objectPosition: 'center 10%',
+                          flexShrink: 0,
+                          border: '1.5px solid rgba(0, 229, 255, 0.45)',
+                          boxShadow: '0 2px 8px rgba(0, 229, 255, 0.25)',
+                          background: '#0B132B'
+                        }}
+                      />
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '9px 16px',
+                          borderRadius: '16px',
+                          background: '#FFFFFF',
+                          border: '1px solid #ECEEF2',
+                          color: '#475569',
+                          fontSize: '0.82rem',
+                          fontWeight: 600,
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '8px',
+                            height: '8px',
+                            borderRadius: '50%',
+                            background: '#0284C7',
+                            animation: 'aiThinkingPulse 1.4s infinite ease-in-out',
+                            flexShrink: 0
+                          }}
+                        />
+                        <Sparkles style={{ width: '13px', height: '13px', color: '#0284C7', animation: 'spin 3s linear infinite' }} />
+                        <span style={{ color: '#1E293B', fontWeight: 600 }}>
+                          {THINKING_PHASES[thinkingPhaseIndex]}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div ref={messagesEndRef} />
+                </div>
+
+                {/* Bottom Control Section: Module Status & Dynamic Suggestion Chips & Input Composer */}
+                <div style={{ padding: '0 24px 18px 24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {/* Module Status & Quick Switch Bar */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '5px 12px',
+                      background: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '12px',
+                      boxShadow: '0 1px 4px rgba(15, 23, 42, 0.02)',
+                      gap: '8px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748B', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Sparkles style={{ width: '12px', height: '12px', color: aiQueryMode === 'production' ? '#16A34A' : aiQueryMode === 'accessory' ? '#8B5CF6' : '#0284C7' }} />
+                        <span>AI Module:</span>
+                      </span>
+
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          background: aiQueryMode === 'production' ? '#ECFDF5' : aiQueryMode === 'accessory' ? '#F5F3FF' : '#F0F9FF',
+                          color: aiQueryMode === 'production' ? '#16A34A' : aiQueryMode === 'accessory' ? '#8B5CF6' : '#0284C7',
+                          border: `1px solid ${aiQueryMode === 'production' ? '#A7F3D0' : aiQueryMode === 'accessory' ? '#DDD6FE' : '#BAE6FD'}`
+                        }}
+                      >
+                        {aiQueryMode === 'production' && '✂️ Garment Production Data'}
+                        {aiQueryMode === 'accessory' && '🧵 Trims & Accessory Data'}
+                        {aiQueryMode === 'auto' && '🌐 All Factory Data (Smart Auto)'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <button
+                        type="button"
+                        onClick={() => changeAiQueryMode && changeAiQueryMode('auto')}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: aiQueryMode === 'auto' ? 800 : 500,
+                          background: aiQueryMode === 'auto' ? '#0284C7' : '#F8FAFC',
+                          color: aiQueryMode === 'auto' ? '#FFFFFF' : '#64748B',
+                          border: aiQueryMode === 'auto' ? '1px solid #0284C7' : '1px solid #E2E8F0',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        🌐 All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => changeAiQueryMode && changeAiQueryMode('production')}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: aiQueryMode === 'production' ? 800 : 500,
+                          background: aiQueryMode === 'production' ? '#16A34A' : '#F8FAFC',
+                          color: aiQueryMode === 'production' ? '#FFFFFF' : '#64748B',
+                          border: aiQueryMode === 'production' ? '1px solid #16A34A' : '1px solid #E2E8F0',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        ✂️ Production
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => changeAiQueryMode && changeAiQueryMode('accessory')}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: aiQueryMode === 'accessory' ? 800 : 500,
+                          background: aiQueryMode === 'accessory' ? '#8B5CF6' : '#F8FAFC',
+                          color: aiQueryMode === 'accessory' ? '#FFFFFF' : '#64748B',
+                          border: aiQueryMode === 'accessory' ? '1px solid #8B5CF6' : '1px solid #E2E8F0',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        🧵 Accessory
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Suggestion Chips from Original Queries */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'flex-start',
+                      gap: '8px',
+                      overflowX: 'auto',
+                      paddingBottom: '4px',
+                      scrollbarWidth: 'none'
+                    }}
+                  >
+                    {/* Primary Action Pills */}
+                    <button
+                      type="button"
+                      onClick={() => handleSendMessage('Help me organize my day: what are my high priority tasks and upcoming deadlines?')}
+                      className="kyara-chip-btn"
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: '99px',
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        color: '#475569',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <FileText style={{ width: '13px', height: '13px', color: '#64748B' }} />
+                      <span>Summarize today</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSendMessage('Help me draft a clear, professional update to leadership about our production progress.')}
+                      className="kyara-chip-btn"
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: '99px',
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        color: '#475569',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <CheckSquare style={{ width: '13px', height: '13px', color: '#64748B' }} />
+                      <span>Create a task</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSendMessage('Help me organize my day: what are my high priority tasks and upcoming deadlines?')}
+                      className="kyara-chip-btn"
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: '99px',
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        color: '#475569',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <CalendarIcon style={{ width: '13px', height: '13px', color: '#64748B' }} />
+                      <span>Plan my day</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSendMessage('Accessory materials stock report')}
+                      className="kyara-chip-btn"
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: '99px',
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        color: '#475569',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <BarChart2 style={{ width: '13px', height: '13px', color: '#64748B' }} />
+                      <span>Generate report</span>
+                    </button>
+
+                    {/* Exact Original Suggested Prompts Chips from Previous File */}
+                    {AI_SUGGESTED_PROMPTS.map((item, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleSendMessage(item.prompt)}
+                        className="kyara-chip-btn"
+                        style={{
+                          padding: '6px 14px',
+                          borderRadius: '99px',
+                          background: '#FFFFFF',
+                          border: '1px solid #E2E8F0',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          color: '#475569',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                          transition: 'all 0.15s ease'
+                        }}
+                        title={item.prompt}
+                      >
+                        <span>{item.icon}</span>
+                        <span>{item.title}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Attachment Preview Box for Desktop */}
+                  {attachedFile && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '6px 14px',
+                        background: '#EFF6FF',
+                        border: '1px solid #BFDBFE',
+                        borderRadius: '12px',
+                        marginBottom: '8px',
+                        gap: '12px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        {attachedFile.isImage ? (
+                          <img
+                            src={attachedFile.dataUrl}
+                            alt="Preview"
+                            style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #93C5FD' }}
+                          />
+                        ) : (
+                          <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1D4ED8' }}>
+                            <FileText style={{ width: '18px', height: '18px' }} />
+                          </div>
+                        )}
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '360px' }}>
+                            {attachedFile.name}
+                          </div>
+                          <div style={{ fontSize: '0.7rem', color: '#64748B' }}>
+                            {(attachedFile.size / 1024).toFixed(0)} KB • Ready for AI OCR / Inspection
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setAttachedFile(null)}
+                        style={{
+                          width: '24px',
+                          height: '24px',
+                          borderRadius: '50%',
+                          background: '#FFFFFF',
+                          border: '1px solid #CBD5E1',
+                          color: '#64748B',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0
+                        }}
+                        title="Remove file"
+                      >
+                        <X style={{ width: '13px', height: '13px' }} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Hidden file input for desktop */}
+                  <input
+                    type="file"
+                    ref={desktopFileInputRef}
+                    onChange={handleFileSelect}
+                    accept="image/*,application/pdf,.doc,.docx,.txt"
+                    style={{ display: 'none' }}
+                  />
+
+                  {/* Glowing Aurora Input Composer Box (Matching Original Design) */}
+                  <div
+                    style={{
+                      position: 'relative',
+                      display: 'flex',
+                      alignItems: 'center',
+                      background: '#FFFFFF',
+                      borderRadius: '99px',
+                      padding: '6px 8px 6px 18px',
+                      border: '1.5px solid rgba(255, 143, 171, 0.55)',
+                      boxShadow: '0 0 18px rgba(255, 143, 171, 0.28), 0 0 28px rgba(107, 139, 255, 0.22)',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <input
+                      type="text"
+                      placeholder={attachedFile ? `Ask about "${attachedFile.name}"...` : "Type a message or ask anything"}
+                      value={inputMessage}
+                      onChange={(e) => setInputMessage(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      style={{
+                        flex: 1,
+                        border: 'none',
+                        outline: 'none',
+                        fontSize: '0.88rem',
+                        color: '#1E293B',
+                        background: 'transparent'
+                      }}
+                    />
+
+                    {/* Action buttons: Paperclip, Mic, Send */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => desktopFileInputRef.current?.click()}
+                        style={{
+                          background: attachedFile ? '#EFF6FF' : 'none',
+                          border: attachedFile ? '1px solid #BFDBFE' : 'none',
+                          borderRadius: '50%',
+                          color: attachedFile ? '#2563EB' : '#94A3B8',
+                          cursor: 'pointer',
+                          padding: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.15s ease'
+                        }}
+                        title="Upload Document, Slip or Photo"
+                      >
+                        <Paperclip style={{ width: '17px', height: '17px' }} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={toggleVoiceRecording}
+                        style={{
+                          background: isListening ? '#FEE2E2' : 'none',
+                          border: 'none',
+                          color: isListening ? '#EF4444' : '#94A3B8',
+                          cursor: 'pointer',
+                          padding: '6px',
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          transition: 'all 0.15s ease'
+                        }}
+                        title={isListening ? 'Listening... click to stop' : 'Voice Input'}
+                      >
+                        <Mic style={{ width: '17px', height: '17px', animation: isListening ? 'pulse 1s infinite' : 'none' }} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSendMessage()}
+                        style={{
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '50%',
+                          background: 'linear-gradient(135deg, #6B8BFF 0%, #FF8FAB 100%)',
+                          border: 'none',
+                          color: '#FFFFFF',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxShadow: '0 2px 8px rgba(255, 143, 171, 0.4)',
+                          transition: 'transform 0.15s ease'
+                        }}
+                        title="Send Message"
+                      >
+                        <Send style={{ width: '15px', height: '15px', marginLeft: '2px' }} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ==============================================================
+               RIGHT WIDGETS COLUMN (3D FULL-BODY AVATAR / CALENDAR / PROGRESS)
+               ============================================================== */}
+            <div
+              style={{
+                width: '380px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                flexShrink: 0,
+                overflowY: 'auto'
+              }}
+            >
+              {/* Segmented Switcher Header */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: '#FFFFFF',
+                  padding: '4px',
+                  borderRadius: '16px',
+                  border: '1px solid #ECEEF2',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                  flexShrink: 0
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setRightPanelTab('avatar3d')}
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '8px 10px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '0.78rem',
+                    fontWeight: rightPanelTab === 'avatar3d' ? 800 : 600,
+                    background: rightPanelTab === 'avatar3d'
+                      ? 'linear-gradient(135deg, #0284C7 0%, #00E5FF 100%)'
+                      : 'transparent',
+                    color: rightPanelTab === 'avatar3d' ? '#FFFFFF' : '#64748B',
+                    boxShadow: rightPanelTab === 'avatar3d'
+                      ? '0 3px 10px rgba(2, 132, 199, 0.35)'
+                      : 'none',
+                    transition: 'all 0.18s ease'
+                  }}
+                >
+                  <Sparkles style={{ width: '13px', height: '13px' }} />
+                  <span>3D Avatar (Full Body)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setRightPanelTab('widgets')}
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '8px 10px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '0.78rem',
+                    fontWeight: rightPanelTab === 'widgets' ? 800 : 600,
+                    background: rightPanelTab === 'widgets'
+                      ? 'linear-gradient(135deg, #475569 0%, #334155 100%)'
+                      : 'transparent',
+                    color: rightPanelTab === 'widgets' ? '#FFFFFF' : '#64748B',
+                    boxShadow: rightPanelTab === 'widgets'
+                      ? '0 3px 10px rgba(51, 65, 85, 0.35)'
+                      : 'none',
+                    transition: 'all 0.18s ease'
+                  }}
+                >
+                  <LayoutDashboard style={{ width: '13px', height: '13px' }} />
+                  <span>Widgets</span>
+                </button>
+              </div>
+
+              {/* View 1: 3D FULL-BODY AVATAR STAGE (DEFAULT) */}
+              {rightPanelTab === 'avatar3d' ? (
+                <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                  <Kyara3DEmbeddedViewport
+                    onOpenFullScreen={() => setIs3DStageOpen(true)}
+                    isAiTyping={isAiTyping}
+                    isUserTyping={Boolean(inputMessage && inputMessage.trim().length > 0)}
+                    userInput={inputMessage}
+                    latestAiMessage={latestAiMsg}
+                    autoSpeakNew={true}
+                    height="100%"
+                    minHeight="560px"
+                    onVoiceInput={(spokenQuery) => handleSendMessage(spokenQuery)}
+                  />
+                </div>
+              ) : (
+                <>
+                  {/* Widget 1: Calendar */}
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  borderRadius: '20px',
+                  padding: '16px 18px',
+                  border: '1px solid #ECEEF2',
+                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Calendar</h4>
+                  <button
+                    type="button"
+                    onClick={() => switchToTaskManagement('calendar')}
+                    style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                  >
+                    View Calendar &gt;
+                  </button>
+                </div>
+
+                <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600, marginBottom: '12px' }}>
+                  Today • {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </div>
+
+                {/* Real Upcoming Tasks List */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
+                  {upcomingTasks.length > 0 ? (
+                    upcomingTasks.map((t, idx) => (
+                      <div key={t.id || idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: t.priority === 'High' || t.priority === 'Urgent' ? '#EF4444' : '#3B82F6', flexShrink: 0 }} />
+                          <span style={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94A3B8', fontSize: '0.72rem', flexShrink: 0, marginLeft: '8px' }}>
+                          <span>{t.dueDate ? new Date(t.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (t.priority || 'Normal')}</span>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div style={{ fontSize: '0.75rem', color: '#94A3B8', fontStyle: 'italic', padding: '6px 0' }}>
+                      No pending tasks due today
+                    </div>
+                  )}
+                </div>
+
+                {/* Add Event Button (Soft Blue Pill) */}
+                <button
+                  type="button"
+                  onClick={() => setIsCreateModalOpen(true)}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    borderRadius: '99px',
+                    background: '#C7DDFF',
+                    border: 'none',
+                    color: '#1E3A8A',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  Add Event
+                </button>
+              </div>
+
+              {/* Widget 2: Real Project Progress */}
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  borderRadius: '20px',
+                  padding: '16px 18px',
+                  border: '1px solid #ECEEF2',
+                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#1E293B' }} />
+                    <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Project Progress</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => switchToTaskManagement('kanban')}
+                    style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                  >
+                    View all
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {projectStats.map((p, idx) => {
+                    const barColors = ['#10B981', '#F59E0B', '#8B5CF6'];
+                    const color = barColors[idx % barColors.length];
+                    return (
+                      <div key={p.name || idx}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>{p.name}</span>
+                          <span style={{ fontWeight: 800, color: '#1E293B' }}>{p.percent}% ({p.completed}/{p.total})</span>
+                        </div>
+                        <div style={{ height: '5px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${Math.max(p.percent, 3)}%`, background: color, borderRadius: '99px', transition: 'width 0.3s ease' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Widget 3: Real Activity Feed */}
+              <div
+                style={{
+                  background: '#FFFFFF',
+                  borderRadius: '20px',
+                  padding: '16px 18px',
+                  border: '1px solid #ECEEF2',
+                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#1E293B' }} />
+                    <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Activity Feed</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => switchToTaskManagement('audit')}
+                    style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                  >
+                    View all
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {recentActivities.map((act) => (
+                    <div
+                      key={act.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '9px',
+                        padding: '7px 10px',
+                        borderRadius: '12px',
+                        background: '#F8FAFC'
+                      }}
+                    >
+                      <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#0284C7', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <CheckCircle2 style={{ width: '12px', height: '12px' }} />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+                        <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {act.action}
+                        </div>
+                        <div style={{ fontSize: '0.66rem', color: '#94A3B8' }}>{act.time}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+          </div>
+        )}
+      </div>
+
+      {/* High-Tech Cybernetic HUD Notification (Delivers AI Response Directly in Notification without chat clutter) */}
+      <KyaraHudNotification
+        notification={hudNotification}
+        onDismiss={() => setHudNotification(null)}
+        onOpenNotificationsDrawer={onOpenNotifications}
+      />
+
+      {/* Holographic 3D Kyara Assistant Modal (Matching Exact Uploaded Hologram) */}
+      <KyaraHolographicModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSelectAction={(actionType, promptText) => {
+          if (actionType === 'ask') {
+            const inputEl = document.querySelector('input[placeholder*="Type a message or ask anything"]');
+            if (inputEl) inputEl.focus();
+          }
+        }}
+      />
+
+      {/* Full-Screen 3D AI Assistant Virtual Human Stage Modal */}
+      <Kyara3DStageModal
+        isOpen={is3DStageOpen}
+        onClose={() => setIs3DStageOpen(false)}
+        chatMessages={displayedMessages}
+        onSendMessage={(text) => handleSendMessage(text)}
+        isAiTyping={isAiTyping}
+        isUserTyping={Boolean(inputMessage && inputMessage.trim().length > 0)}
+        userInput={inputMessage}
+        activeUser={activeUser}
+      />
+
+      {/* Clear Chat Confirmation Modal */}
+      {showClearConfirm && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 99999
+          }}
+          onClick={() => setShowClearConfirm(false)}
+        >
+          <div
+            style={{
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: '20px',
+              padding: '26px 28px',
+              maxWidth: '420px',
+              width: '90%',
+              boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
+              textAlign: 'center'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                width: '52px',
+                height: '52px',
+                borderRadius: '50%',
+                background: '#FEE2E2',
+                color: '#DC2626',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 16px',
+                boxShadow: '0 4px 12px rgba(220, 38, 38, 0.15)'
+              }}
+            >
+              <Trash2 style={{ width: '26px', height: '26px' }} />
+            </div>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A', margin: '0 0 8px' }}>
+              Clear Kyara AI Chat?
+            </h3>
+            <p style={{ fontSize: '0.86rem', color: '#64748B', lineHeight: '1.5', margin: '0 0 22px' }}>
+              Kya aap is conversation ke sabhi messages ko clear karna chahte hain? Yeh chat history delete ho jayegi aur wapas nahi aayegi.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={() => setShowClearConfirm(false)}
+                style={{
+                  padding: '10px 20px',
+                  borderRadius: '12px',
+                  border: '1px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  color: '#334155',
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmClearChat}
+                style={{
+                  padding: '10px 22px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+                  color: '#FFFFFF',
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(220, 38, 38, 0.35)',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                Yes, Clear Chat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

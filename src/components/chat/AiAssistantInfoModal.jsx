@@ -110,7 +110,7 @@ export default function AiAssistantInfoModal({ onClose, activeUser, onOpenLinked
                 Intelligent Assistant
               </span>
               <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
-                PulseBot AI
+                Kyara AI
               </h2>
               <p style={{ fontSize: '0.8rem', color: '#e0f2fe', margin: '0.2rem 0 0 0', fontWeight: 600 }}>
                 Powered by Google Gemini Pro & Multi-Sheet Real-Time Sync

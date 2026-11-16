@@ -41,9 +41,20 @@ import NoteModal from './components/workspace/NoteModal';
 import ListModal from './components/workspace/ListModal';
 import WorkspaceHubView from './components/workspace/WorkspaceHubView';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import ChatbotHeader from './components/chat/ChatbotHeader';
+import KyaraAiChatbotView from './components/chat/KyaraAiChatbotView';
+import KyaraHolographicModal from './components/chat/KyaraHolographicModal';
+import DigitalHumanDesktopView from './components/desktop/DigitalHumanDesktopView';
+import VariantSwitcherModal from './components/common/VariantSwitcherModal';
 
 function MainLayout() {
   const {
+    appVariant,
+    switchToChatbot,
+    isVariantModalOpen,
+    setIsVariantModalOpen,
+    isKyaraModalOpen,
+    setIsKyaraModalOpen,
     activeView,
     setActiveView,
     panelMode,
@@ -126,9 +137,100 @@ function MainLayout() {
     }
   }, [activeView]);
 
+  const isDesktopAssistantVariant = appVariant === 'desktop_assistant' || (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('assistant'));
+  const isChatbotVariant = appVariant === 'ai_chatbot';
+
+  if (isDesktopAssistantVariant) {
+    return (
+      <div className={`app-container ${isMobileView ? 'device-mode-mobile' : 'device-mode-web'} variant-desktop-assistant-active`}>
+        <DigitalHumanDesktopView onExitToWeb={() => switchToChatbot && switchToChatbot()} />
+
+        {/* Global Real-time Event Toasts */}
+        <RealtimeToastContainer />
+
+        {/* Variant Switcher Modal (App Launcher) */}
+        <VariantSwitcherModal
+          isOpen={isVariantModalOpen}
+          onClose={() => setIsVariantModalOpen(false)}
+        />
+
+        {/* User Registration Modal */}
+        <UserRegistrationModal
+          isOpen={isRegisterModalOpen}
+          onClose={() => setIsRegisterModalOpen(false)}
+        />
+
+        {/* Notifications Drawer */}
+        <NotificationsDrawer
+          isOpen={isNotificationsOpen}
+          onClose={() => setIsNotificationsOpen(false)}
+        />
+
+        {/* User Profile Modal */}
+        {viewingUserProfile && (
+          <UserProfileModal
+            userId={viewingUserProfile}
+            onClose={() => setViewingUserProfile(null)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (isChatbotVariant) {
+    return (
+      <div className={`app-container ${isMobileView ? 'device-mode-mobile' : 'device-mode-web'} variant-chatbot-active`}>
+        <KyaraAiChatbotView onOpenNotifications={() => setIsNotificationsOpen(true)} />
+
+        {/* Global Real-time Event Toasts */}
+        <RealtimeToastContainer />
+
+        {/* Variant Switcher Modal (App Launcher) */}
+        <VariantSwitcherModal
+          isOpen={isVariantModalOpen}
+          onClose={() => setIsVariantModalOpen(false)}
+        />
+
+        {/* User Registration Modal */}
+        <UserRegistrationModal
+          isOpen={isRegisterModalOpen}
+          onClose={() => setIsRegisterModalOpen(false)}
+        />
+
+        {/* Notifications Drawer */}
+        <NotificationsDrawer
+          isOpen={isNotificationsOpen}
+          onClose={() => setIsNotificationsOpen(false)}
+        />
+
+        {/* User Profile Modal */}
+        {viewingUserProfile && (
+          <UserProfileModal
+            userId={viewingUserProfile}
+            onClose={() => setViewingUserProfile(null)}
+          />
+        )}
+
+        {/* Task Form Modal & Detail Drawer */}
+        <TaskFormModal
+          isOpen={isCreateModalOpen || !!editingTask}
+          onClose={() => {
+            setIsCreateModalOpen(false);
+            setEditingTask(null);
+          }}
+          taskToEdit={editingTask}
+        />
+        <TaskDetailDrawer
+          taskId={selectedTaskId}
+          onClose={() => setSelectedTaskId(null)}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className={`app-container ${isMobileView ? 'device-mode-mobile' : 'device-mode-web'}`}>
-      {/* Sidebar (desktop sidebar or slide-over drawer on mobile) */}
+    <div className={`app-container ${isMobileView ? 'device-mode-mobile' : 'device-mode-web'} variant-taskmgmt-active`}>
+      {/* Sidebar: Only rendered in Task Management mode */}
       <Sidebar />
 
       {/* Main Content Area */}
@@ -213,10 +315,16 @@ function MainLayout() {
       {isMobileView && <MobileBottomNav />}
 
       {/* Floating Messenger Widget (hidden on mobile or when inside full chat view) */}
-      {!isMobileView && activeView !== 'chat' && <ChatFloatingWidget />}
+      {!isMobileView && !isChatbotVariant && <ChatFloatingWidget />}
 
       {/* Global Real-time Event Toasts */}
       <RealtimeToastContainer />
+
+      {/* Variant Switcher Modal (App Launcher) */}
+      <VariantSwitcherModal
+        isOpen={isVariantModalOpen}
+        onClose={() => setIsVariantModalOpen(false)}
+      />
 
       {/* Slide-over Drawers & Modals */}
       <UserRegistrationModal
@@ -278,6 +386,12 @@ function MainLayout() {
       <ListModal
         isOpen={isListModalOpen}
         onClose={() => setIsListModalOpen(false)}
+      />
+
+      {/* Holographic 3D Kyara Assistant Modal */}
+      <KyaraHolographicModal
+        isOpen={isKyaraModalOpen}
+        onClose={() => setIsKyaraModalOpen(false)}
       />
     </div>
   );

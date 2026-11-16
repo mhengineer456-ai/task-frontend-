@@ -24,8 +24,11 @@ import {
   Calendar,
   Layers,
   Smartphone,
-  Monitor
+  Monitor,
+  Bot,
+  LayoutGrid
 } from 'lucide-react';
+import VariantSwitcherPill from './VariantSwitcherPill';
 
 export default function Header({ onOpenNotifications }) {
   const {
@@ -57,7 +60,11 @@ export default function Header({ onOpenNotifications }) {
     deviceMode,
     setDeviceMode,
     toggleDeviceMode,
-    isMobileView
+    isMobileView,
+    appVariant,
+    switchToChatbot,
+    switchToTaskManagement,
+    setIsVariantModalOpen
   } = useTaskContext();
 
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -99,7 +106,7 @@ export default function Header({ onOpenNotifications }) {
       case 'approvals': return 'Approvals Queue';
       case 'teams': return 'Org Directory & KPIs';
       case 'leaves': return 'Leave Management';
-      case 'chat': return 'PulseBot AI & Messenger';
+      case 'chat': return 'Kyara AI Assistant';
       case 'automations': return 'Workflow Automations';
       case 'reports': return 'Analytics & Reports';
       case 'audit': return 'Audit Logs & Trash';
@@ -176,6 +183,41 @@ export default function Header({ onOpenNotifications }) {
 
             {/* Right: Switch to Web + Search + Notifications + Theme + Menu */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+              {/* Quick 1-Tap Switch to AI Chatbot Variant */}
+              <button
+                type="button"
+                onClick={switchToChatbot}
+                className="btn btn-secondary"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '5px 9px',
+                  borderRadius: '10px',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%)',
+                  border: '1px solid rgba(124, 58, 237, 0.3)',
+                  color: '#7c3aed',
+                  cursor: 'pointer'
+                }}
+                title="Switch to Complete AI Chatbot Variant"
+              >
+                <Bot style={{ width: '13px', height: '13px' }} />
+                <span>Chatbot</span>
+              </button>
+
+              {/* App Launcher (9 dots) */}
+              <button
+                type="button"
+                onClick={() => setIsVariantModalOpen(true)}
+                className="btn-icon"
+                style={{ padding: '6px', borderRadius: '10px', background: 'var(--bg-input)' }}
+                title="Open Variant Switcher Hub"
+              >
+                <LayoutGrid style={{ width: '15px', height: '15px', color: 'var(--brand-primary)' }} />
+              </button>
+
               {/* Desktop Mode Quick Icon Switcher */}
               <button
                 type="button"
@@ -266,7 +308,7 @@ export default function Header({ onOpenNotifications }) {
              ========================================================================== */
           <>
             {/* Left Section: Mobile Toggle & Command Search Bar */}
-            <div className="header-left-group" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: 1, minWidth: 0, maxWidth: '580px' }}>
+            <div className="header-left-group" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flex: 1, minWidth: 0, maxWidth: '540px' }}>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -275,6 +317,30 @@ export default function Header({ onOpenNotifications }) {
                 aria-label="Toggle navigation menu"
               >
                 <Menu style={{ width: '22px', height: '22px', color: 'var(--brand-primary)' }} />
+              </button>
+
+              {/* 9-Dots App Switcher Button (opens Variant Hub modal) */}
+              <button
+                type="button"
+                onClick={() => setIsVariantModalOpen(true)}
+                className="app-launcher-btn header-label-desktop"
+                title="App Launcher: View Software Variants (Task Management vs AI Chatbot)"
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-input)',
+                  color: 'var(--brand-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                  flexShrink: 0
+                }}
+              >
+                <LayoutGrid style={{ width: '16px', height: '16px' }} />
               </button>
 
               {/* Breadcrumb Navigation on Desktop */}
@@ -334,6 +400,11 @@ export default function Header({ onOpenNotifications }) {
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* Center Section: App Variant Switcher Tabs */}
+            <div className="header-center-group header-label-desktop" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <VariantSwitcherPill showLauncher={false} />
             </div>
 
         {/* Right Section: Actions & Badges */}
@@ -398,12 +469,12 @@ export default function Header({ onOpenNotifications }) {
           </div>
 
           {/* Primary Switch to Mobile / Switch to Web App Button */}
-          <div className="header-device-mode-switch" title="Toggle between Mobile View & Desktop Web App View">
+          <div className="header-device-mode-switch" title={isMobileView ? "Convert to Desktop Web App" : "Convert to Mobile App"}>
             <button
               type="button"
               onClick={toggleDeviceMode}
               className={`btn-device-mode-toggle ${isMobileView ? 'mobile-active' : 'web-active'}`}
-              aria-label={isMobileView ? "Switch to Desktop / Web App" : "Switch to Mobile View"}
+              aria-label={isMobileView ? "Convert to Desktop Web App" : "Convert to Mobile App"}
             >
               <div className="toggle-icon-wrap">
                 {isMobileView ? (
@@ -413,7 +484,7 @@ export default function Header({ onOpenNotifications }) {
                 )}
               </div>
               <span className="toggle-label-text">
-                {isMobileView ? 'Switch to Web App' : 'Switch to Mobile'}
+                {isMobileView ? 'Convert to Web App' : 'Convert to Mobile App'}
               </span>
               <span className="toggle-current-badge">
                 {isMobileView ? '📱 Mobile' : '💻 Web'}
@@ -421,18 +492,16 @@ export default function Header({ onOpenNotifications }) {
             </button>
           </div>
 
-          {/* PulseBot AI Quick Shortcut */}
+          {/* Complete AI Chatbot Variant Switcher Button */}
           <button
-            onClick={() => {
-              setActiveView('chat');
-              if (typeof window !== 'undefined') window.location.hash = '#chat';
-            }}
+            type="button"
+            onClick={switchToChatbot}
             className="btn btn-secondary header-btn-responsive"
             style={{
-              background: activeView === 'chat' ? 'linear-gradient(135deg, #2563eb, #0284c7)' : '#ffffff',
-              color: activeView === 'chat' ? '#ffffff' : '#2563eb',
-              border: '1px solid #cbd5e1',
-              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)',
+              background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.08) 0%, rgba(37, 99, 235, 0.08) 100%)',
+              color: '#7c3aed',
+              border: '1.5px solid rgba(124, 58, 237, 0.3)',
+              boxShadow: '0 1px 3px rgba(124, 58, 237, 0.1)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -443,10 +512,11 @@ export default function Header({ onOpenNotifications }) {
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
-            title="Ask PulseBot AI assistant"
+            title="Launch Complete AI Chatbot Variant"
           >
-            <Sparkles style={{ width: '15px', height: '15px', color: activeView === 'chat' ? '#ffffff' : '#2563eb' }} />
-            <span className="header-label-tablet">PulseBot AI</span>
+            <Bot style={{ width: '15px', height: '15px', color: '#7c3aed' }} />
+            <span className="header-label-tablet">AI Chatbot</span>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
           </button>
 
           {/* Add Member Button (Admin & Manager) */}

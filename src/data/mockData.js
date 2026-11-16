@@ -82,10 +82,10 @@ export const initialNotifications = [];
 export const initialChatChannels = [
   {
     id: 'chan-ai',
-    name: '🤖 PulseBot AI Assistant',
+    name: '🤖 Kyara AI Assistant',
     type: 'ai',
     roleBadge: 'AI Assistant',
-    description: 'Ask questions about tasks, team KPIs, or restaurant orders (n8n Gemini).',
+    description: 'Ask questions about tasks, team KPIs, or restaurant orders (Gemini).',
     unreadCount: 0
   },
   {

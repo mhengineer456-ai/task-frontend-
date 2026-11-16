@@ -148,13 +148,111 @@ export const TaskProvider = ({ children }) => {
     }
   }, [theme, effectiveTheme]);
 
-  const [activeView, setActiveView] = useState(() => {
+  // Software Variants: 'task_management' | 'ai_chatbot' | 'desktop_assistant'
+  const [appVariant, setAppVariantState] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.toLowerCase();
+      if (hash.includes('assistant') || hash.includes('desktop') || hash.includes('digital_human') || window?.electronAPI?.isElectron) {
+        return 'desktop_assistant';
+      }
+      if (hash.includes('chatbot') || hash === '#chat') {
+        return 'ai_chatbot';
+      }
+    }
+    const saved = safeGetLocalStorage('taskpulse_app_variant', null);
+    if (saved === 'desktop_assistant' || saved === 'ai_chatbot' || saved === 'task_management') return saved;
+    return 'ai_chatbot';
+  });
+
+  const [lastTaskView, setLastTaskView] = useState(() => {
     const savedMode = safeGetLocalStorage('taskpulse_panel_mode', 'admin');
     if (savedMode === 'manager') return 'managerPanel';
     if (savedMode === 'ea') return 'eaPanel';
     if (savedMode === 'employee') return 'employeePanel';
     return 'dashboard';
   });
+
+  const [isVariantModalOpen, setIsVariantModalOpen] = useState(false);
+
+  const [activeView, setActiveViewState] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.toLowerCase();
+      if (hash.includes('assistant') || hash.includes('desktop') || hash.includes('digital_human') || window?.electronAPI?.isElectron) {
+        return 'assistant';
+      }
+      if (hash.includes('chatbot') || hash === '#chat') {
+        return 'chat';
+      }
+    }
+    const savedVariant = safeGetLocalStorage('taskpulse_app_variant', 'ai_chatbot');
+    if (savedVariant === 'desktop_assistant') return 'assistant';
+    if (savedVariant === 'ai_chatbot') return 'chat';
+    const savedMode = safeGetLocalStorage('taskpulse_panel_mode', 'admin');
+    if (savedMode === 'manager') return 'managerPanel';
+    if (savedMode === 'ea') return 'eaPanel';
+    if (savedMode === 'employee') return 'employeePanel';
+    return 'dashboard';
+  });
+
+  const setActiveView = (viewOrUpdater) => {
+    setActiveViewState(prev => {
+      const nextView = typeof viewOrUpdater === 'function' ? viewOrUpdater(prev) : viewOrUpdater;
+      if (nextView === 'assistant') {
+        setAppVariantState('desktop_assistant');
+        safeSetLocalStorage('taskpulse_app_variant', 'desktop_assistant');
+      } else if (nextView === 'chat') {
+        setAppVariantState('ai_chatbot');
+        safeSetLocalStorage('taskpulse_app_variant', 'ai_chatbot');
+      } else if (nextView) {
+        setAppVariantState('task_management');
+        safeSetLocalStorage('taskpulse_app_variant', 'task_management');
+        setLastTaskView(nextView);
+      }
+      return nextView;
+    });
+  };
+
+  const switchToDesktopAssistant = () => {
+    setAppVariantState('desktop_assistant');
+    safeSetLocalStorage('taskpulse_app_variant', 'desktop_assistant');
+    setActiveViewState('assistant');
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#assistant';
+    }
+  };
+
+  const switchToChatbot = () => {
+    setAppVariantState('ai_chatbot');
+    safeSetLocalStorage('taskpulse_app_variant', 'ai_chatbot');
+    setActiveViewState('chat');
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#chatbot';
+    }
+  };
+
+  const switchToTaskManagement = (targetView) => {
+    setAppVariantState('task_management');
+    safeSetLocalStorage('taskpulse_app_variant', 'task_management');
+    const dest = targetView || (lastTaskView && lastTaskView !== 'chat' ? lastTaskView : (
+      panelMode === 'manager' ? 'managerPanel' :
+      panelMode === 'ea' ? 'eaPanel' :
+      panelMode === 'employee' ? 'employeePanel' : 'dashboard'
+    ));
+    setActiveViewState(dest);
+    if (typeof window !== 'undefined') {
+      window.location.hash = `#${dest}`;
+    }
+  };
+
+  const setAppVariant = (variant, targetView) => {
+    if (variant === 'desktop_assistant') {
+      switchToDesktopAssistant();
+    } else if (variant === 'ai_chatbot') {
+      switchToChatbot();
+    } else {
+      switchToTaskManagement(targetView);
+    }
+  };
   const [panelMode, setPanelMode] = useState(() => safeGetLocalStorage('taskpulse_panel_mode', 'admin')); // 'admin' | 'manager' | 'ea' | 'employee'
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -168,6 +266,7 @@ export const TaskProvider = ({ children }) => {
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [isListModalOpen, setIsListModalOpen] = useState(false);
+  const [isKyaraModalOpen, setIsKyaraModalOpen] = useState(false);
 
   // Workspace Data Collections
   const [reminders, setReminders] = useState(() => safeGetLocalStorage('taskpulse_reminders', []));
@@ -193,6 +292,50 @@ export const TaskProvider = ({ children }) => {
     const handleResize = () => setWindowWidth(window.innerWidth);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Hash & Route Sync for Software Variants (#chatbot vs #tasks / views)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleHashChange = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash.includes('assistant') || hash.includes('desktop') || hash.includes('digital_human')) {
+        setAppVariantState('desktop_assistant');
+        safeSetLocalStorage('taskpulse_app_variant', 'desktop_assistant');
+        setActiveViewState('assistant');
+      } else if (hash.includes('chatbot') || hash === '#chat') {
+        setAppVariantState('ai_chatbot');
+        safeSetLocalStorage('taskpulse_app_variant', 'ai_chatbot');
+        setActiveViewState('chat');
+      } else if (
+        hash.includes('tasks') ||
+        hash.includes('kanban') ||
+        hash.includes('dashboard') ||
+        hash.includes('calendar') ||
+        hash.includes('timeline') ||
+        hash.includes('approvals') ||
+        hash.includes('teams') ||
+        hash.includes('leaves') ||
+        hash.includes('workspace') ||
+        hash.includes('automations') ||
+        hash.includes('reports') ||
+        hash.includes('settings') ||
+        hash.includes('audit')
+      ) {
+        setAppVariantState('task_management');
+        safeSetLocalStorage('taskpulse_app_variant', 'task_management');
+        const clean = hash.replace(/^#/, '');
+        if (clean === 'tasks') {
+          setActiveViewState('mytasks');
+          setLastTaskView('mytasks');
+        } else {
+          setActiveViewState(clean);
+          setLastTaskView(clean);
+        }
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   const setDeviceMode = (mode) => {
@@ -2818,8 +2961,8 @@ export const TaskProvider = ({ children }) => {
       id: `msg-ai-${Date.now()}`,
       channelId: resolvedChannelId,
       senderId: 'pulse-bot',
-      senderName: isN8n ? 'PulseBot AI (Gemini)' : 'PulseBot AI',
-      senderAvatar: '🤖',
+      senderName: 'Kyara AI',
+      senderAvatar: '/kyara-avatar.png',
       senderRole: 'AI Assistant',
       text: replyText,
       timestamp: new Date().toISOString(),
@@ -3054,7 +3197,18 @@ export const TaskProvider = ({ children }) => {
         deleteNote,
         createCustomList,
         updateCustomList,
-        deleteCustomList
+        deleteCustomList,
+        // Software Variants & Navigation (AI Chatbot vs Task Management vs Desktop Digital Human)
+        appVariant,
+        setAppVariant,
+        switchToDesktopAssistant,
+        switchToChatbot,
+        switchToTaskManagement,
+        lastTaskView,
+        isVariantModalOpen,
+        setIsVariantModalOpen,
+        isKyaraModalOpen,
+        setIsKyaraModalOpen
       }}
 
 

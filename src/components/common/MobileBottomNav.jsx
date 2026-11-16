@@ -22,7 +22,11 @@ import {
   Smartphone,
   Layers,
   Zap,
-  Briefcase
+  Briefcase,
+  Bot,
+  CheckSquare,
+  MessageSquare,
+  CircleDot
 } from 'lucide-react';
 
 export default function MobileBottomNav() {
@@ -42,7 +46,11 @@ export default function MobileBottomNav() {
     isRegisterModalOpen,
     logout,
     deviceMode,
-    toggleDeviceMode
+    toggleDeviceMode,
+    appVariant,
+    switchToChatbot,
+    switchToTaskManagement,
+    setIsVariantModalOpen
   } = useTaskContext();
 
   const [isMoreSheetOpen, setIsMoreSheetOpen] = useState(false);
@@ -106,80 +114,159 @@ export default function MobileBottomNav() {
 
       {/* Main Glassmorphic Bottom Navigation Bar */}
       <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
-        {/* Tab 1: Home / Dashboard */}
-        <button
-          onClick={() => handleNavClick('dashboard')}
-          className={`mobile-nav-item ${isHomeActive ? 'active' : ''}`}
-          type="button"
-        >
-          <div className="mobile-nav-icon-wrapper">
-            <LayoutDashboard className="mobile-nav-icon" />
-          </div>
-          <span className="mobile-nav-label">Home</span>
-          {isHomeActive && <span className="mobile-nav-active-dot" />}
-        </button>
+        {appVariant === 'ai_chatbot' ? (
+          <>
+            {/* Chatbot Variant: Tab 1 - Jump to Tasks */}
+            <button
+              onClick={() => {
+                switchToTaskManagement();
+                setIsMoreSheetOpen(false);
+              }}
+              className="mobile-nav-item"
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <CheckSquare className="mobile-nav-icon" style={{ color: '#2563eb' }} />
+                {myTasksCount > 0 && (
+                  <span className="mobile-nav-badge">{myTasksCount}</span>
+                )}
+              </div>
+              <span className="mobile-nav-label" style={{ color: '#2563eb', fontWeight: 800 }}>Tasks</span>
+            </button>
 
-        {/* Tab 2: Tasks */}
-        <button
-          onClick={() => handleNavClick('mytasks')}
-          className={`mobile-nav-item ${isTasksActive ? 'active' : ''}`}
-          type="button"
-        >
-          <div className="mobile-nav-icon-wrapper">
-            <ListTodo className="mobile-nav-icon" />
-            {myTasksCount > 0 && (
-              <span className="mobile-nav-badge">{myTasksCount}</span>
-            )}
-          </div>
-          <span className="mobile-nav-label">Tasks</span>
-          {isTasksActive && <span className="mobile-nav-active-dot" />}
-        </button>
+            {/* Chatbot Variant: Tab 2 - Messages */}
+            <button
+              onClick={() => handleNavClick('chat')}
+              className={`mobile-nav-item ${activeView === 'chat' ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <MessageSquare className="mobile-nav-icon" />
+              </div>
+              <span className="mobile-nav-label">Chats</span>
+              {activeView === 'chat' && <span className="mobile-nav-active-dot" style={{ background: '#7c3aed' }} />}
+            </button>
 
-        {/* Tab 3: AI Copilot & Chat */}
-        <button
-          onClick={() => handleNavClick('chat')}
-          className={`mobile-nav-item ${isChatActive ? 'active' : ''}`}
-          type="button"
-        >
-          <div className="mobile-nav-icon-wrapper" style={{ position: 'relative' }}>
-            <div className="mobile-nav-ai-glow" />
-            <Sparkles className="mobile-nav-icon" style={{ color: isChatActive ? 'var(--brand-primary)' : 'inherit' }} />
-          </div>
-          <span className="mobile-nav-label" style={{ fontWeight: 800 }}>PulseBot</span>
-          {isChatActive && <span className="mobile-nav-active-dot" />}
-        </button>
+            {/* Chatbot Variant: Tab 3 - Kyara AI */}
+            <button
+              onClick={() => handleNavClick('chat')}
+              className={`mobile-nav-item ${activeView === 'chat' ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper" style={{ position: 'relative' }}>
+                <div className="mobile-nav-ai-glow" style={{ background: '#7c3aed' }} />
+                <Sparkles className="mobile-nav-icon" style={{ color: '#7c3aed' }} />
+              </div>
+              <span className="mobile-nav-label" style={{ fontWeight: 800, color: '#7c3aed' }}>Kyara AI</span>
+              {activeView === 'chat' && <span className="mobile-nav-active-dot" style={{ background: '#7c3aed' }} />}
+            </button>
 
-        {/* Tab 4: Actions & Approvals */}
-        <button
-          onClick={() => handleNavClick('approvals')}
-          className={`mobile-nav-item ${isActionsActive ? 'active' : ''}`}
-          type="button"
-        >
-          <div className="mobile-nav-icon-wrapper">
-            <CheckCircle2 className="mobile-nav-icon" />
-            {pendingApprovalsCount > 0 && (
-              <span className="mobile-nav-badge badge-warning">{pendingApprovalsCount}</span>
-            )}
-          </div>
-          <span className="mobile-nav-label">Actions</span>
-          {isActionsActive && <span className="mobile-nav-active-dot" />}
-        </button>
+            {/* Chatbot Variant: Tab 4 - Status Stories */}
+            <button
+              onClick={() => handleNavClick('status')}
+              className={`mobile-nav-item ${activeView === 'status' ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <CircleDot className="mobile-nav-icon" />
+              </div>
+              <span className="mobile-nav-label">Stories</span>
+              {activeView === 'status' && <span className="mobile-nav-active-dot" />}
+            </button>
 
-        {/* Tab 5: More Menu Sheet */}
-        <button
-          onClick={() => setIsMoreSheetOpen(true)}
-          className={`mobile-nav-item ${isMoreSheetOpen ? 'active' : ''}`}
-          type="button"
-        >
-          <div className="mobile-nav-icon-wrapper">
-            <MoreHorizontal className="mobile-nav-icon" />
-            {pendingLeavesCount > 0 && (
-              <span className="mobile-nav-badge" style={{ background: 'var(--color-purple)' }}>{pendingLeavesCount}</span>
-            )}
-          </div>
-          <span className="mobile-nav-label">More</span>
-          {isMoreSheetOpen && <span className="mobile-nav-active-dot" />}
-        </button>
+            {/* Chatbot Variant: Tab 5 - More Menu */}
+            <button
+              onClick={() => setIsMoreSheetOpen(true)}
+              className={`mobile-nav-item ${isMoreSheetOpen ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <MoreHorizontal className="mobile-nav-icon" />
+              </div>
+              <span className="mobile-nav-label">More</span>
+              {isMoreSheetOpen && <span className="mobile-nav-active-dot" />}
+            </button>
+          </>
+        ) : (
+          <>
+            {/* Task Management Variant: Tab 1 - Home / Dashboard */}
+            <button
+              onClick={() => handleNavClick('dashboard')}
+              className={`mobile-nav-item ${isHomeActive ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <LayoutDashboard className="mobile-nav-icon" />
+              </div>
+              <span className="mobile-nav-label">Home</span>
+              {isHomeActive && <span className="mobile-nav-active-dot" />}
+            </button>
+
+            {/* Task Management Variant: Tab 2 - Tasks */}
+            <button
+              onClick={() => handleNavClick('mytasks')}
+              className={`mobile-nav-item ${isTasksActive ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <ListTodo className="mobile-nav-icon" />
+                {myTasksCount > 0 && (
+                  <span className="mobile-nav-badge">{myTasksCount}</span>
+                )}
+              </div>
+              <span className="mobile-nav-label">Tasks</span>
+              {isTasksActive && <span className="mobile-nav-active-dot" />}
+            </button>
+
+            {/* Task Management Variant: Tab 3 - Complete AI Chatbot Variant Switcher */}
+            <button
+              onClick={() => {
+                switchToChatbot();
+                setIsMoreSheetOpen(false);
+              }}
+              className="mobile-nav-item"
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper" style={{ position: 'relative' }}>
+                <div className="mobile-nav-ai-glow" style={{ background: '#7c3aed' }} />
+                <Sparkles className="mobile-nav-icon" style={{ color: '#7c3aed' }} />
+              </div>
+              <span className="mobile-nav-label" style={{ fontWeight: 800, color: '#7c3aed' }}>AI Chatbot</span>
+            </button>
+
+            {/* Task Management Variant: Tab 4 - Actions & Approvals */}
+            <button
+              onClick={() => handleNavClick('approvals')}
+              className={`mobile-nav-item ${isActionsActive ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <CheckCircle2 className="mobile-nav-icon" />
+                {pendingApprovalsCount > 0 && (
+                  <span className="mobile-nav-badge badge-warning">{pendingApprovalsCount}</span>
+                )}
+              </div>
+              <span className="mobile-nav-label">Actions</span>
+              {isActionsActive && <span className="mobile-nav-active-dot" />}
+            </button>
+
+            {/* Task Management Variant: Tab 5 - More Menu */}
+            <button
+              onClick={() => setIsMoreSheetOpen(true)}
+              className={`mobile-nav-item ${isMoreSheetOpen ? 'active' : ''}`}
+              type="button"
+            >
+              <div className="mobile-nav-icon-wrapper">
+                <MoreHorizontal className="mobile-nav-icon" />
+                {pendingLeavesCount > 0 && (
+                  <span className="mobile-nav-badge" style={{ background: 'var(--color-purple)' }}>{pendingLeavesCount}</span>
+                )}
+              </div>
+              <span className="mobile-nav-label">More</span>
+              {isMoreSheetOpen && <span className="mobile-nav-active-dot" />}
+            </button>
+          </>
+        )}
       </nav>
 
       {/* "More" Slide-Up Bottom Sheet */}
@@ -210,6 +297,64 @@ export default function MobileBottomNav() {
               >
                 <X style={{ width: '18px', height: '18px' }} />
               </button>
+            </div>
+
+            {/* Quick Switch Software Variant Banner */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 14px',
+                borderRadius: '16px',
+                background: appVariant === 'ai_chatbot'
+                  ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%)'
+                  : 'linear-gradient(135deg, rgba(124, 58, 237, 0.08) 0%, rgba(37, 99, 235, 0.08) 100%)',
+                border: `1.5px solid ${appVariant === 'ai_chatbot' ? '#2563eb' : '#7c3aed'}`,
+                marginBottom: '1rem',
+                cursor: 'pointer'
+              }}
+              onClick={() => {
+                if (appVariant === 'ai_chatbot') {
+                  switchToTaskManagement();
+                } else {
+                  switchToChatbot();
+                }
+                setIsMoreSheetOpen(false);
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '10px',
+                    background: appVariant === 'ai_chatbot'
+                      ? 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)'
+                      : 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#fff',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                  }}
+                >
+                  {appVariant === 'ai_chatbot' ? <CheckSquare style={{ width: '18px', height: '18px' }} /> : <Bot style={{ width: '18px', height: '18px' }} />}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
+                    {appVariant === 'ai_chatbot' ? 'Switch to Task Management' : 'Switch to AI Chatbot'}
+                  </div>
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                    {appVariant === 'ai_chatbot' ? 'Access Kanban, Timeline & Workflows' : 'Access Kyara AI & Team Messenger'}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 800, color: appVariant === 'ai_chatbot' ? '#2563eb' : '#7c3aed' }}>
+                <span>Switch</span>
+                <span>→</span>
+              </div>
             </div>
 
             {/* Quick Switch View Mode Banner */}

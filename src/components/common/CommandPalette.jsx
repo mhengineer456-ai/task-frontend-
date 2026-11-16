@@ -18,7 +18,10 @@ import {
   Sparkles,
   ArrowRight,
   Zap,
-  FolderGit2
+  FolderGit2,
+  Bot,
+  CheckSquare,
+  Layers
 } from 'lucide-react';
 
 export default function CommandPalette({ isOpen, onClose }) {
@@ -30,7 +33,10 @@ export default function CommandPalette({ isOpen, onClose }) {
     theme,
     setTheme,
     accentTheme,
-    setAccentTheme
+    setAccentTheme,
+    switchToChatbot,
+    switchToTaskManagement,
+    setIsVariantModalOpen
   } = useTaskContext();
 
   const [query, setQuery] = useState('');
@@ -97,14 +103,38 @@ export default function CommandPalette({ isOpen, onClose }) {
       }
     },
     {
-      id: 'act-view-chat',
-      title: 'Chat with PulseBot AI Assistant',
-      subtitle: 'Ask about live production lots, KPIs, and status',
-      icon: MessageSquare,
-      badge: 'AI Copilot',
-      badgeClass: 'badge-rose',
+      id: 'act-switch-chatbot',
+      title: 'Open Complete AI Chatbot Variant',
+      subtitle: 'Switch to standalone AI assistant, omnichannel messaging & stock tracking',
+      icon: Bot,
+      badge: 'AI Variant',
+      badgeClass: 'badge-purple',
       action: () => {
-        setActiveView('chat');
+        switchToChatbot();
+        onClose();
+      }
+    },
+    {
+      id: 'act-switch-taskmgmt',
+      title: 'Open Task Management Suite',
+      subtitle: 'Switch to full project tracking, Kanban, Gantt, approvals & teams',
+      icon: CheckSquare,
+      badge: 'Task Variant',
+      badgeClass: 'badge-cyan',
+      action: () => {
+        switchToTaskManagement();
+        onClose();
+      }
+    },
+    {
+      id: 'act-open-variant-hub',
+      title: 'Switch Application Variant (App Hub)',
+      subtitle: 'Compare variants and choose default startup environment',
+      icon: Layers,
+      badge: 'App Hub',
+      badgeClass: 'badge-brand',
+      action: () => {
+        setIsVariantModalOpen(true);
         onClose();
       }
     },
