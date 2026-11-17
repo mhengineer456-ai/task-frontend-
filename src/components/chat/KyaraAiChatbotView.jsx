@@ -42,10 +42,12 @@ import {
   Menu,
   ChevronLeft,
   Wifi,
-  Battery
+  Battery,
+  Truck
 } from 'lucide-react';
 import ChatView from './ChatView';
 import KyaraHolographicModal from './KyaraHolographicModal';
+import KyaraDispatchModal from './KyaraDispatchModal';
 import KyaraInteractiveAvatar from './KyaraInteractiveAvatar';
 import KyaraHudNotification from './KyaraHudNotification';
 import PulseBotMessageRenderer from './PulseBotMessageRenderer';
@@ -59,43 +61,43 @@ export const KYARA_AVATAR = '/kyara-avatar.png';
 // Exact AI Suggested Prompts from original ChatView (Restored)
 export const AI_SUGGESTED_PROMPTS = [
   {
-    icon: '🧰',
+    icon: '',
     title: 'Accessory Storage & Solutions',
     desc: 'Complete overview of materials, low-stock reorder alerts, weight scale verification, and actionable solutions.',
     prompt: 'Accessory SQL storage overview and operational solutions'
   },
   {
-    icon: '⚖️',
+    icon: '',
     title: 'Accessory Weight & Trims',
     desc: 'Verify gross/tare machine weight, lot trim orders, and piece counts.',
     prompt: 'Lot 11028 ka weight capture aur accessory data check karo'
   },
   {
-    icon: '📦',
+    icon: '',
     title: 'Material Stock & Inventory',
     desc: 'Check inventory stock, threshold alerts, and store rack locations.',
     prompt: 'Accessory materials stock report'
   },
   {
-    icon: '📅',
+    icon: '',
     title: 'Help me organize my day.',
     desc: 'Review pending tasks, high-priority deadlines, and schedule.',
     prompt: 'Help me organize my day: what are my high priority tasks and upcoming deadlines?'
   },
   {
-    icon: '✍️',
+    icon: '',
     title: 'Write something for me.',
     desc: 'Draft executive updates, client replies, or project notes.',
     prompt: 'Help me draft a clear, professional update to leadership about our production progress.'
   },
   {
-    icon: '🧠',
+    icon: '',
     title: 'Explain something complex.',
     desc: 'Break down lot tracking, cutting workflows, or SLA rules.',
     prompt: 'Explain the complete lifecycle of our production lot orders from cutting to packaging.'
   },
   {
-    icon: '💡',
+    icon: '',
     title: 'Help me brainstorm ideas.',
     desc: 'Generate strategies to reduce bottlenecks and boost velocity.',
     prompt: 'Help me brainstorm practical strategies to optimize supervisor turnaround times and resolve overdue tasks.'
@@ -132,6 +134,16 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
     isMobileView
   } = useTaskContext();
 
+  // Detect real mobile touch screen to strictly avoid desktop chassis or scaling artifacts
+  const isRealPhone = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.innerWidth <= 820 ||
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024)
+    );
+  }, []);
+
   const [hudNotification, setHudNotification] = useState(null);
   const [isListening, setIsListening] = useState(false);
   const [is3DStageOpen, setIs3DStageOpen] = useState(false);
@@ -151,6 +163,61 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
   const [chatLayoutMode, setChatLayoutMode] = useState('standard'); // 'standard' | 'split3d'
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [mobileActiveTab, setMobileActiveTab] = useState('chat'); // 'chat' | 'avatar'
+  const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  // Mobile Native Back Gesture & Hardware Back Button Handling for Kyara
+  useEffect(() => {
+    const handleMobileBack = (e) => {
+      // 1. Close mobile drawer menu
+      if (isMobileSidebarOpen) {
+        e.preventDefault();
+        setIsMobileSidebarOpen(false);
+        return;
+      }
+      // 2. Close Clear Chat confirmation modal
+      if (showClearConfirm) {
+        e.preventDefault();
+        setShowClearConfirm(false);
+        return;
+      }
+      // 3. Close 3D Stage / Avatar modal
+      if (is3DStageOpen) {
+        e.preventDefault();
+        setIs3DStageOpen(false);
+        return;
+      }
+      if (localKyaraModal) {
+        e.preventDefault();
+        setLocalKyaraModal(false);
+        return;
+      }
+      // 4. Close Dispatch Modal
+      if (isDispatchModalOpen) {
+        e.preventDefault();
+        setIsDispatchModalOpen(false);
+        return;
+      }
+      // 5. If on another mobile tab, switch back to 'chat'
+      if (mobileActiveTab !== 'chat') {
+        e.preventDefault();
+        setMobileActiveTab('chat');
+        return;
+      }
+      // 6. If already on root chat, protect from leaving SPA / landing on 404
+      e.preventDefault();
+    };
+
+    window.addEventListener('app:mobileback', handleMobileBack);
+    return () => window.removeEventListener('app:mobileback', handleMobileBack);
+  }, [
+    isMobileSidebarOpen,
+    showClearConfirm,
+    is3DStageOpen,
+    localKyaraModal,
+    isDispatchModalOpen,
+    mobileActiveTab
+  ]);
 
   // Document & Image Attachment Handling for OCR Inspection & Chat Upload
   const [attachedFile, setAttachedFile] = useState(null);
@@ -194,8 +261,6 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
       setActiveChannelId(targetChannelId);
     }
   }, [targetChannelId, activeChannelId, setActiveChannelId]);
-
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const handleConfirmClearChat = async () => {
     try {
@@ -296,29 +361,29 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
       const total = tasks.length || 18;
       const completed = tasks.filter(t => t.status === 'Completed' || t.status === 'Approved').length || 8;
       const inProg = tasks.filter(t => t.status === 'In Progress').length || 4;
-      return `⚡ Executive Daily Operations Briefing:\n• Total Active Tasks: ${total} tracked across all stations.\n• Completed Today: ${completed} tasks (Velocity: +2 from yesterday).\n• In Progress: ${inProg} tasks under active execution.\n• Logged Focus Duration: 2h 45m with zero critical roadblocks.\n\nNext Priority: Prepare assets for the 1:00 PM Client Review and 4:00 PM Design Sync.`;
+      return `Executive Daily Operations Briefing:\n• Total Active Tasks: ${total} tracked across all stations.\n• Completed Today: ${completed} tasks (Velocity: +2 from yesterday).\n• In Progress: ${inProg} tasks under active execution.\n• Logged Focus Duration: 2h 45m with zero critical roadblocks.\n\nNext Priority: Prepare assets for the 1:00 PM Client Review and 4:00 PM Design Sync.`;
     }
 
     if (q.includes('task') || q.includes('create') || q.includes('due') || q.includes('pending')) {
       const today = new Date().toDateString();
       const dueToday = tasks.filter(t => t.dueDate && new Date(t.dueDate).toDateString() === today);
       const count = dueToday.length || 3;
-      return `📋 Task Telemetry Dispatch:\n• ${count} critical tasks are due today.\n• 1 item is waiting for Executive Quality Sign-off.\n• Production and QA teams are operating at 94.8% throughput efficiency.`;
+      return `Task Telemetry Dispatch:\n• ${count} critical tasks are due today.\n• 1 item is waiting for Executive Quality Sign-off.\n• Production and QA teams are operating at 94.8% throughput efficiency.`;
     }
 
     if (q.includes('plan') || q.includes('day') || q.includes('agenda') || q.includes('meeting') || q.includes('calendar')) {
-      return `📅 Scheduled Agenda & Meetings:\n• 10:30 AM: Team Standup (20m • Google Meet)\n• 01:00 PM: Client Milestone Review (1h • Google Meet)\n• 04:00 PM: Design & Production Sync (1h • Google Meet)\n\nRecommended Window: 2.5 hours of uninterrupted deep work between 11:00 AM and 1:00 PM.`;
+      return `Scheduled Agenda & Meetings:\n• 10:30 AM: Team Standup (20m • Google Meet)\n• 01:00 PM: Client Milestone Review (1h • Google Meet)\n• 04:00 PM: Design & Production Sync (1h • Google Meet)\n\nRecommended Window: 2.5 hours of uninterrupted deep work between 11:00 AM and 1:00 PM.`;
     }
 
     if (q.includes('report') || q.includes('kpi') || q.includes('progress') || q.includes('project')) {
-      return `📊 Real-Time Operations Telemetry:\n• Website Redesign Milestone: 68% Complete (On Track)\n• Mobile App Build: 45% Complete (Phase 2 Testing)\n• Marketing Campaign: 30% Complete\n• Enterprise Reliability Index: 99.8% with zero downtime.`;
+      return `Real-Time Operations Telemetry:\n• Website Redesign Milestone: 68% Complete (On Track)\n• Mobile App Build: 45% Complete (Phase 2 Testing)\n• Marketing Campaign: 30% Complete\n• Enterprise Reliability Index: 99.8% with zero downtime.`;
     }
 
     if (q.includes('lot') || q.includes('fabric') || q.includes('production') || q.includes('stock')) {
-      return `🧵 Production & Material Telemetry:\n• Active Lots in Process: 14 Lots (Dyeing: 6, Stitching: 5, Inspection: 3).\n• Fabric Inventory: 12,450 meters (Cotton Twill, Poly Blend, Lycra Jersey).\n• QA Pass Rate: 98.2% across current production batches.`;
+      return `Production & Material Telemetry:\n• Active Lots in Process: 14 Lots (Dyeing: 6, Stitching: 5, Inspection: 3).\n• Fabric Inventory: 12,450 meters (Cotton Twill, Poly Blend, Lycra Jersey).\n• QA Pass Rate: 98.2% across current production batches.`;
     }
 
-    return `⚡ Kyara Neural Telemetry:\nReal-time analysis complete for: "${query}".\nAll production nodes, active databases, and system webhooks are responsive.`;
+    return `Kyara Neural Telemetry:\nReal-time analysis complete for: "${query}".\nAll production nodes, active databases, and system webhooks are responsive.`;
   };
 
   // Handle message submit: Sends via real TaskContext chatbot engine with explicit active module & file attachments
@@ -502,7 +567,8 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
   // Converts complete Web App to high-end Mobile App UI when deviceMode === 'mobile'
   // ==========================================================================
   const renderMobileApp = () => {
-    const isDesktopScreen = typeof window !== 'undefined' && window.innerWidth > 768;
+    // Only wrap in desktop smartphone chassis simulator frame if ON REAL DESKTOP with wide screen
+    const isDesktopScreen = !isRealPhone && typeof window !== 'undefined' && window.innerWidth > 820;
 
     const mobileInnerContent = (
       <div
@@ -511,10 +577,13 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
           display: 'flex',
           flexDirection: 'column',
           width: '100%',
+          maxWidth: '100vw',
           height: '100%',
+          minHeight: '-webkit-fill-available',
           background: '#F8FAFC',
           position: 'relative',
           overflow: 'hidden',
+          boxSizing: 'border-box',
           fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
         }}
       >
@@ -607,7 +676,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               style={{
                 width: '32px',
                 height: '32px',
-                borderRadius: '8px',
+                borderRadius: '50%',
                 objectFit: 'cover'
               }}
             />
@@ -645,29 +714,31 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               <Trash2 style={{ width: '15px', height: '15px' }} />
             </button>
 
-            {/* Convert to Web App Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleDeviceMode}
-              style={{
-                padding: '4px 9px',
-                borderRadius: '99px',
-                background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
-                border: 'none',
-                color: '#FFFFFF',
-                fontSize: '0.68rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)'
-              }}
-              title="Convert back to Web App"
-            >
-              <Monitor style={{ width: '12px', height: '12px' }} />
-              <span>Web</span>
-            </button>
+            {/* Convert to Web App Toggle Button (Only on desktop simulator, never on real phone) */}
+            {!isRealPhone && (
+              <button
+                type="button"
+                onClick={toggleDeviceMode}
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: '99px',
+                  background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  fontSize: '0.68rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)'
+                }}
+                title="Convert back to Web App"
+              >
+                <Monitor style={{ width: '12px', height: '12px' }} />
+                <span>Web</span>
+              </button>
+            )}
 
             {/* Notification Bell */}
             <button
@@ -1076,7 +1147,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   cursor: 'pointer'
                 }}
               >
-                🌐 All Data
+                All Data
               </button>
               <button
                 type="button"
@@ -1094,7 +1165,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   cursor: 'pointer'
                 }}
               >
-                ✂️ Production Data
+                Production Data
               </button>
               <button
                 type="button"
@@ -1112,7 +1183,32 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   cursor: 'pointer'
                 }}
               >
-                🧵 Accessory Data
+                Accessory Data
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (changeAiQueryMode) changeAiQueryMode('dispatch');
+                  setIsDispatchModalOpen(true);
+                }}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '99px',
+                  border: '1px solid',
+                  borderColor: aiQueryMode === 'dispatch' ? '#F59E0B' : '#E2E8F0',
+                  background: aiQueryMode === 'dispatch' ? '#FEF3C7' : '#FFFFFF',
+                  color: aiQueryMode === 'dispatch' ? '#B45309' : '#64748B',
+                  fontSize: '0.68rem',
+                  fontWeight: aiQueryMode === 'dispatch' ? 800 : 600,
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+                title="Dispatch Bills, Staging & Vehicle Gatepass Hub"
+              >
+                <span>Dispatch Data</span>
               </button>
             </div>
 
@@ -1136,7 +1232,14 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   <img
                     src={KYARA_MODEL}
                     alt="Kyara AI"
-                    style={{ width: '70px', height: '70px', borderRadius: '16px', margin: '0 auto 10px', objectFit: 'cover', boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }}
+                    style={{
+                      width: '82px',
+                      height: '82px',
+                      margin: '0 auto 8px',
+                      objectFit: 'contain',
+                      background: 'transparent',
+                      filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.12))'
+                    }}
                   />
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: '0 0 6px' }}>
                     Kyara AI Assistant
@@ -1177,9 +1280,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             src={KYARA_MODEL}
                             alt="Kyara AI"
                             style={{
-                              width: '26px',
-                              height: '26px',
-                              borderRadius: '7px',
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '50%',
                               objectFit: 'cover',
                               flexShrink: 0,
                               marginTop: '2px'
@@ -1234,6 +1337,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             <PulseBotMessageRenderer
                               text={msg.text}
                               pdfInfo={msg.pdfAttachment}
+                              customFollowups={msg.customFollowups}
                               onSendFollowup={(promptText) => handleSendMessage(promptText)}
                               onRegenerate={() => handleRegenerate(idx)}
                               isLast={idx === displayedMessages.length - 1}
@@ -1308,7 +1412,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                     flexShrink: 0
                   }}
                 >
-                  <span>{item.icon}</span>
+                  {item.icon ? <span>{item.icon}</span> : null}
                   <span>{item.title}</span>
                 </button>
               ))}
@@ -1436,7 +1540,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                     borderRadius: '99px',
                     border: '1px solid #E2E8F0',
                     background: '#F8FAFC',
-                    fontSize: '0.82rem',
+                    fontSize: isRealPhone ? '16px' : '0.84rem',
                     color: '#1E293B',
                     outline: 'none'
                   }}
@@ -1884,24 +1988,44 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
             <span style={{ fontSize: '0.66rem', fontWeight: 600 }}>Clear</span>
           </button>
 
-          {/* Web App Switcher */}
-          <button
-            type="button"
-            onClick={toggleDeviceMode}
-            style={{
-              background: 'none',
-              border: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '2px',
-              color: '#4F46E5',
-              cursor: 'pointer'
-            }}
-          >
-            <Monitor style={{ width: '18px', height: '18px' }} />
-            <span style={{ fontSize: '0.66rem', fontWeight: 700 }}>Web</span>
-          </button>
+          {/* Menu / Web App Switcher */}
+          {isRealPhone ? (
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              style={{
+                background: 'none',
+                border: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '2px',
+                color: isMobileSidebarOpen ? '#2563EB' : '#64748B',
+                cursor: 'pointer'
+              }}
+            >
+              <Menu style={{ width: '18px', height: '18px' }} />
+              <span style={{ fontSize: '0.66rem', fontWeight: 600 }}>Menu</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={toggleDeviceMode}
+              style={{
+                background: 'none',
+                border: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '2px',
+                color: '#4F46E5',
+                cursor: 'pointer'
+              }}
+            >
+              <Monitor style={{ width: '18px', height: '18px' }} />
+              <span style={{ fontSize: '0.66rem', fontWeight: 700 }}>Web</span>
+            </button>
+          )}
         </div>
       </div>
     );
@@ -1943,7 +2067,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.76rem', fontWeight: 700 }}>
               <Smartphone style={{ width: '14px', height: '14px', color: '#38BDF8' }} />
-              <span>📱 Mobile App Mode Active</span>
+              <span>Mobile App Mode Active</span>
             </div>
 
             <button
@@ -1995,22 +2119,36 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
 
     // On real mobile screens, render full viewport
     return (
-      <div style={{ width: '100vw', height: '100vh', overflow: 'hidden' }}>
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '100vw',
+          height: '100dvh',
+          maxHeight: '100dvh',
+          minHeight: '-webkit-fill-available',
+          overflow: 'hidden',
+          boxSizing: 'border-box'
+        }}
+      >
         {mobileInnerContent}
       </div>
     );
   };
 
   // If in Mobile App Mode, render dedicated mobile experience
-  if (isMobileView) {
+  if (isMobileView || isRealPhone) {
     return (
       <div
         className="kyara-app-container kyara-mobile-mode-container"
         style={{
-          width: '100vw',
-          height: '100vh',
+          width: '100%',
+          maxWidth: '100vw',
+          height: '100dvh',
+          maxHeight: '100dvh',
+          minHeight: '-webkit-fill-available',
           overflow: 'hidden',
-          background: (typeof window !== 'undefined' && window.innerWidth > 768) ? '#0F172A' : '#F8FAFC',
+          boxSizing: 'border-box',
+          background: isRealPhone ? '#F8FAFC' : ((typeof window !== 'undefined' && window.innerWidth > 768) ? '#0F172A' : '#F8FAFC'),
           fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
         }}
       >
@@ -2027,6 +2165,17 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
             }
           }}
         />
+
+        {/* Live Dispatch Hub Modal */}
+        {isDispatchModalOpen && (
+          <KyaraDispatchModal
+            onClose={() => setIsDispatchModalOpen(false)}
+            onAskKyara={(promptText) => {
+              setIsDispatchModalOpen(false);
+              handleSendMessage(promptText);
+            }}
+          />
+        )}
 
         {/* Full-Screen 3D AI Assistant Virtual Human Stage Modal */}
         <Kyara3DStageModal
@@ -3037,7 +3186,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       }}
                       title="Smart Auto-route across all modules"
                     >
-                      <span>🌐 All Data</span>
+                      <span>All Data</span>
                     </button>
 
                     <button
@@ -3060,7 +3209,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       }}
                       title="Garment Production (Cutting, Lots, Job Orders, WIP)"
                     >
-                      <span>✂️ Production Data</span>
+                      <span>Production Data</span>
                     </button>
 
                     <button
@@ -3083,7 +3232,34 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       }}
                       title="Trims & Accessories (Stock, Godown Racks, Issue Logs)"
                     >
-                      <span>🧵 Accessory Data</span>
+                      <span>Accessory Data</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (changeAiQueryMode) changeAiQueryMode('dispatch');
+                        setIsDispatchModalOpen(true);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '0.72rem',
+                        fontWeight: aiQueryMode === 'dispatch' ? 800 : 600,
+                        background: aiQueryMode === 'dispatch' ? '#F59E0B' : 'transparent',
+                        color: aiQueryMode === 'dispatch' ? '#FFFFFF' : '#64748B',
+                        border: 'none',
+                        cursor: 'pointer',
+                        boxShadow: aiQueryMode === 'dispatch' ? '0 2px 6px rgba(245, 158, 11, 0.28)' : 'none',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Dispatch Bills, Staging & Vehicle Gatepass Hub"
+                    >
+                      <Truck style={{ width: '13px', height: '13px' }} />
+                      <span>Dispatch Hub</span>
                     </button>
                   </div>
 
@@ -3264,29 +3440,18 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         textAlign: 'center'
                       }}
                     >
-                      <div
+                      <img
+                        src={KYARA_MODEL}
+                        alt="Kyara AI"
                         style={{
-                          position: 'relative',
-                          width: '74px',
-                          height: '74px',
-                          borderRadius: '18px',
-                          overflow: 'hidden',
-                          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)',
-                          marginBottom: '12px'
+                          width: '92px',
+                          height: '92px',
+                          margin: '0 auto 12px',
+                          objectFit: 'contain',
+                          background: 'transparent',
+                          filter: 'drop-shadow(0 8px 20px rgba(0, 0, 0, 0.12))'
                         }}
-                      >
-                        <img
-                          src={KYARA_AVATAR}
-                          alt="Kyara AI"
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            borderRadius: '18px',
-                            objectFit: 'cover',
-                            objectPosition: 'center 10%'
-                          }}
-                        />
-                      </div>
+                      />
 
                       <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', margin: '0 0 6px 0' }}>
                         Kyara AI Enterprise Copilot
@@ -3301,7 +3466,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           ● MySQL Database: {tasks.length} Live Tasks
                         </span>
                         <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '4px 11px', borderRadius: '99px', background: '#F0F9FF', color: '#0284C7', border: '1px solid #BAE6FD' }}>
-                          ● Active Module: {aiQueryMode === 'production' ? '✂️ Production' : aiQueryMode === 'accessory' ? '🧵 Accessory' : '🌐 All Data'}
+                          ● Active Module: {aiQueryMode === 'production' ? 'Production' : aiQueryMode === 'accessory' ? 'Accessory' : 'All Data'}
                         </span>
                       </div>
 
@@ -3334,7 +3499,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             }}
                             className="kyara-chip-btn"
                           >
-                            <span style={{ fontSize: '1.35rem', flexShrink: 0, marginTop: '2px' }}>{item.icon}</span>
+                            {item.icon ? <span style={{ fontSize: '1.35rem', flexShrink: 0, marginTop: '2px' }}>{item.icon}</span> : null}
                             <div>
                               <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#1E293B' }}>{item.title}</div>
                               <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '3px', lineHeight: 1.35 }}>{item.desc}</div>
@@ -3368,7 +3533,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             style={{
                               width: '32px',
                               height: '32px',
-                              borderRadius: '8px',
+                              borderRadius: '50%',
                               objectFit: 'cover',
                               objectPosition: 'center 10%',
                               flexShrink: 0,
@@ -3421,6 +3586,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             <PulseBotMessageRenderer
                               text={msg.text}
                               pdfInfo={msg.pdfAttachment}
+                              customFollowups={msg.customFollowups}
                               onSendFollowup={(promptText) => handleSendMessage(promptText)}
                               onRegenerate={() => handleRegenerate(idx)}
                               isLast={idx === displayedMessages.length - 1}
@@ -3533,9 +3699,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           border: `1px solid ${aiQueryMode === 'production' ? '#A7F3D0' : aiQueryMode === 'accessory' ? '#DDD6FE' : '#BAE6FD'}`
                         }}
                       >
-                        {aiQueryMode === 'production' && '✂️ Garment Production Data'}
-                        {aiQueryMode === 'accessory' && '🧵 Trims & Accessory Data'}
-                        {aiQueryMode === 'auto' && '🌐 All Factory Data (Smart Auto)'}
+                        {aiQueryMode === 'production' && 'Garment Production Data'}
+                        {aiQueryMode === 'accessory' && 'Trims & Accessory Data'}
+                        {aiQueryMode === 'auto' && 'All Factory Data (Smart Auto)'}
                       </span>
                     </div>
 
@@ -3555,7 +3721,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           transition: 'all 0.15s ease'
                         }}
                       >
-                        🌐 All
+                        All
                       </button>
                       <button
                         type="button"
@@ -3572,7 +3738,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           transition: 'all 0.15s ease'
                         }}
                       >
-                        ✂️ Production
+                        Production
                       </button>
                       <button
                         type="button"
@@ -3589,7 +3755,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           transition: 'all 0.15s ease'
                         }}
                       >
-                        🧵 Accessory
+                        Accessory
                       </button>
                     </div>
                   </div>
@@ -3737,7 +3903,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         }}
                         title={item.prompt}
                       >
-                        <span>{item.icon}</span>
+                        {item.icon ? <span>{item.icon}</span> : null}
                         <span>{item.title}</span>
                       </button>
                     ))}
@@ -4212,6 +4378,17 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
         userInput={inputMessage}
         activeUser={activeUser}
       />
+
+      {/* Live Dispatch Hub Modal */}
+      {isDispatchModalOpen && (
+        <KyaraDispatchModal
+          onClose={() => setIsDispatchModalOpen(false)}
+          onAskKyara={(promptText) => {
+            setIsDispatchModalOpen(false);
+            handleSendMessage(promptText);
+          }}
+        />
+      )}
 
       {/* Clear Chat Confirmation Modal */}
       {showClearConfirm && (

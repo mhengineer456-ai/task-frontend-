@@ -636,6 +636,13 @@ export const renderInlineText = (text, keyPrefix = 'inline') => {
 
 // Markdown Table Component
 export const MarkdownTable = ({ headers, alignments, rows }) => {
+  const getColClass = (idx, totalCols) => {
+    if (idx === 0 && totalCols >= 2) return 'ai-table-col-index';
+    if (idx === 1 && totalCols >= 3) return 'ai-table-col-name';
+    if (idx === totalCols - 1) return 'ai-table-col-value';
+    return '';
+  };
+
   return (
     <div className="ai-table-responsive-wrapper">
       <table className="ai-markdown-table">
@@ -644,8 +651,8 @@ export const MarkdownTable = ({ headers, alignments, rows }) => {
             {headers.map((h, i) => (
               <th
                 key={i}
-                style={{ textAlign: alignments[i] || 'left' }}
-                className="ai-table-th"
+                style={{ textAlign: alignments[i] || (i === 0 ? 'center' : i === headers.length - 1 ? 'right' : 'left') }}
+                className={`ai-table-th ${getColClass(i, headers.length)}`}
               >
                 {renderInlineText(h, `th-${i}`)}
               </th>
@@ -658,8 +665,8 @@ export const MarkdownTable = ({ headers, alignments, rows }) => {
               {row.map((cell, cIdx) => (
                 <td
                   key={cIdx}
-                  style={{ textAlign: alignments[cIdx] || 'left' }}
-                  className="ai-table-td"
+                  style={{ textAlign: alignments[cIdx] || (cIdx === 0 ? 'center' : cIdx === row.length - 1 ? 'right' : 'left') }}
+                  className={`ai-table-td ${getColClass(cIdx, row.length)}`}
                 >
                   {renderInlineText(cell, `td-${rIdx}-${cIdx}`)}
                 </td>
@@ -830,10 +837,26 @@ export default function AiMarkdownRenderer({ text = '', isStreaming = false }) {
         continue;
       }
 
-      // 6. Markdown Table: | col1 | col2 |
-      if (trimmed.startsWith('|') && trimmed.endsWith('|') && lines[i + 1] && lines[i + 1].includes('---')) {
-        const rawHeaders = trimmed.slice(1, -1).split('|').map(s => s.trim());
-        const separatorLine = lines[i + 1].trim();
+      // 6. Markdown Table: | col1 | col2 | or headless table starting with separator
+      const isNormalTable = trimmed.startsWith('|') && trimmed.endsWith('|') && lines[i + 1] && lines[i + 1].includes('---');
+      const isHeadlessTable = trimmed.startsWith('|') && trimmed.endsWith('|') && trimmed.includes('---') && lines[i + 1] && lines[i + 1].trim().startsWith('|');
+
+      if (isNormalTable || isHeadlessTable) {
+        let rawHeaders = [];
+        let separatorLine = '';
+
+        if (isNormalTable) {
+          rawHeaders = trimmed.slice(1, -1).split('|').map(s => s.trim());
+          separatorLine = lines[i + 1].trim();
+          i += 2; // skip header & separator
+        } else {
+          separatorLine = trimmed;
+          const colCount = separatorLine.slice(1, -1).split('|').length;
+          if (colCount === 3) rawHeaders = ['#', 'Item Name', 'Current Stock'];
+          else rawHeaders = Array.from({ length: colCount }, (_, idx) => `Col ${idx + 1}`);
+          i += 1; // skip separator
+        }
+
         const alignParts = separatorLine.slice(1, -1).split('|').map(s => s.trim());
 
         const alignments = alignParts.map(p => {
@@ -843,7 +866,6 @@ export default function AiMarkdownRenderer({ text = '', isStreaming = false }) {
         });
 
         const tableRows = [];
-        i += 2; // skip header & separator
 
         while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) {
           const cells = lines[i].trim().slice(1, -1).split('|').map(s => s.trim());

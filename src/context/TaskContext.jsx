@@ -2400,10 +2400,39 @@ export const TaskProvider = ({ children }) => {
       status: 'sending'
     };
 
-    setChatMessages(prev => ({
-      ...prev,
-      [channelId]: [...(prev[channelId] || []), newMsg]
-    }));
+    const isAiTarget = channelId === 'chan-ai' || channelId.startsWith('chan-ai-');
+    let prevHistoryForContext = [];
+
+    if (isAiTarget) {
+      // Auto-Delete Previous Chat: When user asks any question after Kyara response was given,
+      // automatically delete previous chat messages from view and backend so only the current exchange remains!
+      const currentList = chatMessages[channelId] || [];
+      const hasAiResponse = currentList.some(m => m.isAi || m.senderId === 'pulse-bot' || m.senderName === 'Kyara AI');
+
+      if (hasAiResponse && currentList.length > 0) {
+        // 1. Capture previous exchange so AI query engine still understands conversational follow-ups
+        prevHistoryForContext = currentList.map(m => ({
+          role: (m.isAi || m.senderId === 'pulse-bot' || m.senderName === 'Kyara AI') ? 'assistant' : 'user',
+          content: m.text || ''
+        }));
+
+        // 2. Clear out older messages from backend database
+        chatService.clearChannelMessages(channelId).catch(err => {
+          console.warn('Auto-clear previous chat notice:', err);
+        });
+      }
+    }
+
+    setChatMessages(prev => {
+      const existingList = prev[channelId] || [];
+      const hasAiResponse = isAiTarget && existingList.some(m => m.isAi || m.senderId === 'pulse-bot' || m.senderName === 'Kyara AI');
+      // If Kyara response was already given, wipe out previous chat and display only the new question!
+      const baseList = hasAiResponse ? [] : existingList;
+      return {
+        ...prev,
+        [channelId]: [...baseList, newMsg]
+      };
+    });
 
     setChatChannels(prev =>
       prev.map(c => c.id === channelId ? { ...c, unreadCount: 0 } : c)
@@ -2442,11 +2471,10 @@ export const TaskProvider = ({ children }) => {
       }
     }).catch(err => console.warn('Chat send message warning:', err));
 
-    const isAiTarget = channelId === 'chan-ai' || channelId.startsWith('chan-ai-');
     if (isAiTarget && (text || imageUrl || taggedUserId)) {
       setTimeout(() => {
         const promptText = (text || '').trim() || (imageUrl ? 'Please check this image and identify the Lot Number and production details.' : '') || (taggedUserId ? 'Operational task assignment' : '');
-        generatePulseBotAiReply(promptText, imageUrl, taggedUserId, requireEaFollowup, channelId, overrideAiMode || aiQueryMode, isScheduled, scheduledAt);
+        generatePulseBotAiReply(promptText, imageUrl, taggedUserId, requireEaFollowup, channelId, overrideAiMode || aiQueryMode, isScheduled, scheduledAt, prevHistoryForContext);
       }, 600);
     }
   };
@@ -2788,7 +2816,7 @@ export const TaskProvider = ({ children }) => {
     setActiveStatusStory(null);
   };
 
-  const generatePulseBotAiReply = async (userPrompt, imageUrl = null, taggedUserId = null, requireEaFollowup = false, targetChannelId = null, overrideAiMode = null, isScheduled = false, scheduledAt = null) => {
+  const generatePulseBotAiReply = async (userPrompt, imageUrl = null, taggedUserId = null, requireEaFollowup = false, targetChannelId = null, overrideAiMode = null, isScheduled = false, scheduledAt = null, historyOverride = []) => {
     setIsAiTyping(true);
     const resolvedChannelId = targetChannelId || (activeUser?.id ? `chan-ai-${activeUser.id}` : 'chan-ai');
     const selectedMode = overrideAiMode || aiQueryMode || 'auto';
@@ -2817,7 +2845,8 @@ export const TaskProvider = ({ children }) => {
         requireEaFollowup,
         isScheduled,
         scheduledAt,
-        aiMode: selectedMode
+        aiMode: selectedMode,
+        conversationHistory: (historyOverride && historyOverride.length > 0) ? historyOverride : undefined
       });
 
       if (res && res.success && res.message) {

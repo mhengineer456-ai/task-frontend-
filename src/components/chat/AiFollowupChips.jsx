@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 /**
  * Contextual Follow-Up Suggestions
@@ -28,47 +28,55 @@ export default function AiFollowupChips({
       optionLines.slice(-3).forEach(l => {
         const cleaned = l.replace(/^[-*•\d.]\s+/, '').replace(/[*_#]/g, '').trim();
         if (cleaned.length >= 8 && cleaned.length <= 80 && !list.includes(cleaned)) {
-          list.push({ text: cleaned, icon: '💡' });
+          list.push({ text: cleaned });
         }
       });
       if (list.length >= 2) return list.slice(0, 3);
     }
 
+    // 1b. Greeting & Introduction context
+    if (lower.includes('kyara') || lower.includes('good morning') || lower.includes('good afternoon') || lower.includes('good evening') || lower.includes('namaste') || lower.includes('hello')) {
+      list.push({ text: 'Check live lot cutting status' });
+      list.push({ text: 'Show running lots for SS' });
+      list.push({ text: 'Accessory & trims stock overview' });
+      return list;
+    }
+
     // 2. Production & Cutting floor context
     if (lower.includes('cutting') || lower.includes('lot') || lower.includes('job order') || lower.includes('wip')) {
-      list.push({ text: 'WIP production status of current lots', icon: '✂️' });
-      list.push({ text: 'Filter lots pending barcode sticker printing', icon: '🏷️' });
-      list.push({ text: 'Overall cutting floor daily efficiency summary', icon: '📊' });
+      list.push({ text: 'WIP production status of current lots' });
+      list.push({ text: 'Filter lots pending barcode sticker printing' });
+      list.push({ text: 'Overall cutting floor daily efficiency summary' });
       return list;
     }
 
     // 3. Accessory & Inventory context
     if (lower.includes('accessory') || lower.includes('trim') || lower.includes('zipper') || lower.includes('stock') || lower.includes('godown')) {
-      list.push({ text: 'Accessory storage overview and operational solutions', icon: '🧰' });
-      list.push({ text: 'Check warehouse godown rack locations', icon: '📦' });
-      list.push({ text: 'Show recent accessory issue logs report', icon: '📋' });
+      list.push({ text: 'Accessory storage overview and operational solutions' });
+      list.push({ text: 'Check warehouse godown rack locations' });
+      list.push({ text: 'Show recent accessory issue logs report' });
       return list;
     }
 
     // 4. Code & Technical context
     if (text.includes('```') || lower.includes('function') || lower.includes('select') || lower.includes('api')) {
-      list.push({ text: 'Explain this logic step-by-step', icon: '🧠' });
-      list.push({ text: 'Show edge cases and performance optimization', icon: '⚡' });
-      list.push({ text: 'Provide unit test examples for this code', icon: '🧪' });
+      list.push({ text: 'Explain this logic step-by-step' });
+      list.push({ text: 'Show edge cases and performance optimization' });
+      list.push({ text: 'Provide unit test examples for this code' });
       return list;
     }
 
     // 5. Task & Daily Management context
     if (lower.includes('task') || lower.includes('schedule') || lower.includes('deadline') || lower.includes('meeting')) {
-      list.push({ text: 'Help me organize my day: high priority tasks and upcoming deadlines', icon: '📅' });
-      list.push({ text: 'Draft professional leadership progress update', icon: '✍️' });
-      list.push({ text: 'Identify overdue tasks needing supervisor attention', icon: '⚠️' });
+      list.push({ text: 'Help me organize my day: high priority tasks and upcoming deadlines' });
+      list.push({ text: 'Draft professional leadership progress update' });
+      list.push({ text: 'Identify overdue tasks needing supervisor attention' });
       return list;
     }
 
-    // 6. General / Fallback suggestions
-    list.push({ text: 'Can you break this down with practical examples?', icon: '💡' });
-    list.push({ text: 'Summarize key takeaways in 3 concise bullet points', icon: '📝' });
+    // 6. Factory General suggestions
+    list.push({ text: 'Check overall cutting status' });
+    list.push({ text: 'Summary of active garment orders' });
 
     return list;
   }, [text, customFollowups]);
@@ -78,7 +86,6 @@ export default function AiFollowupChips({
   return (
     <div className="ai-followup-container">
       <div className="ai-followup-header">
-        <Sparkles style={{ width: '13px', height: '13px', color: '#6366f1' }} />
         <span>Suggested Follow-ups:</span>
       </div>
 
@@ -91,7 +98,7 @@ export default function AiFollowupChips({
             className="ai-followup-chip"
             title={`Ask: "${typeof item === 'string' ? item : item.text}"`}
           >
-            <span className="ai-followup-chip-icon">{typeof item === 'object' && item.icon ? item.icon : '💬'}</span>
+            
             <span className="ai-followup-chip-text">{typeof item === 'string' ? item : item.text}</span>
             <ArrowRight style={{ width: '11px', height: '11px', opacity: 0.6, flexShrink: 0 }} />
           </button>

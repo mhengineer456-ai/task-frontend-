@@ -92,6 +92,7 @@ function MainLayout() {
 
   // Universal Mobile Navigation: handles back gesture & hardware back button
   useMobileBackNavigation({
+    appVariant,
     activeView,
     setActiveView,
     viewingUserProfile,

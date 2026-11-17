@@ -34,6 +34,7 @@ export default function PulseBotMessageRenderer({
   text,
   isSelf = false,
   pdfInfo = null,
+  customFollowups = null,
   onImageClick = null,
   onSendFollowup = null,
   onDelete = null,
@@ -273,7 +274,7 @@ export default function PulseBotMessageRenderer({
                   <span className="pulsebot-kpi-title">Executive Production Breakdown</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span className="pulsebot-verified-tag">✓ Verified Factory Floor</span>
+                  <span className="pulsebot-verified-tag">Verified Factory Floor</span>
                   {onDelete && (
                     <button
                       type="button"
@@ -292,29 +293,22 @@ export default function PulseBotMessageRenderer({
                 {parsedData.kpis.map((item, idx) => {
                   const lowerLabel = item.label.toLowerCase();
                   let cardStyle = 'kpi-card-blue';
-                  let icon = '📦';
 
                   if (lowerLabel.includes('cut complete') || lowerLabel.includes('printed (confirmed)') || lowerLabel.includes('completed')) {
                     cardStyle = 'kpi-card-green';
-                    icon = '✂️';
                   } else if (lowerLabel.includes('cancel')) {
                     cardStyle = 'kpi-card-rose';
-                    icon = '🚫';
                   } else if (lowerLabel.includes('print pending') || lowerLabel.includes('barcode print pending')) {
                     cardStyle = 'kpi-card-amber';
-                    icon = '🏷️';
                   } else if (lowerLabel.includes('pending') || lowerLabel.includes('uncut') || lowerLabel.includes('not yet generated')) {
                     cardStyle = 'kpi-card-amber';
-                    icon = '⏳';
                   } else if (lowerLabel.includes('barcode')) {
                     cardStyle = 'kpi-card-blue';
-                    icon = '🏷️';
                   }
 
                   return (
                     <div key={idx} className={`pulsebot-kpi-item ${cardStyle}`}>
                       <div className="kpi-item-top">
-                        <span className="kpi-item-icon">{icon}</span>
                         <span className="kpi-item-label">{item.label}</span>
                       </div>
                       <div className="kpi-item-value">{item.count}</div>
@@ -447,7 +441,7 @@ export default function PulseBotMessageRenderer({
                               {item.note && <span className="item-note-pill"> • {item.note}</span>}
                             </td>
                             <td>
-                              <span className="badge-fabric-pill">🧵 {item.fabric}</span>
+                              <span className="badge-fabric-pill">{item.fabric}</span>
                             </td>
                             <td style={{ textAlign: 'center' }}>
                               <span className="badge-qty-pill">{item.qty}</span>
@@ -466,7 +460,7 @@ export default function PulseBotMessageRenderer({
                                   color: '#92400e',
                                   border: '1px solid #fde68a'
                                 }}>
-                                  🏷️ {item.barcode || 'Print Pending'}
+                                  Barcode: {item.barcode || 'Print Pending'}
                                 </span>
                               ) : (
                                 <span className={item.emb.toLowerCase() === 'na' ? 'badge-emb-na' : 'badge-emb-active'}>
@@ -529,11 +523,11 @@ export default function PulseBotMessageRenderer({
                         <div className="lot-card-item-title">{item.item}</div>
 
                         <div className="lot-card-specs-row">
-                          <span className="spec-tag">🧵 {item.fabric}</span>
-                          <span className="spec-tag qty">📦 {item.qty}</span>
+                          <span className="spec-tag">{item.fabric}</span>
+                          <span className="spec-tag qty">{item.qty}</span>
                           {isBarcodePipeline ? (
                             <span className="spec-tag" style={{ background: '#fef3c7', color: '#92400e', borderColor: '#fde68a', fontWeight: 600 }}>
-                              🏷️ {item.barcode || 'Print Pending'}
+                              Barcode: {item.barcode || 'Print Pending'}
                             </span>
                           ) : (
                             <span className={item.emb.toLowerCase() === 'na' ? 'spec-tag emb-na' : 'spec-tag emb-active'}>
@@ -608,6 +602,7 @@ export default function PulseBotMessageRenderer({
       {!isStreaming && !isSelf && onSendFollowup && (
         <AiFollowupChips
           text={text}
+          customFollowups={customFollowups}
           onSendFollowup={onSendFollowup}
         />
       )}

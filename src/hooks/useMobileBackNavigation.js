@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react';
  * 3. Navigates backward through views (e.g. from Chat -> Dashboard) instead of exiting.
  */
 export function useMobileBackNavigation({
+  appVariant,
   activeView,
   setActiveView,
   viewingUserProfile,
@@ -137,7 +138,7 @@ export function useMobileBackNavigation({
         return;
       }
 
-      // 2. If a custom back handler was registered (e.g. ChatView activePane === 'chat')
+      // 2. If a custom back handler was registered (e.g. Kyara AI Chatbot or ChatView activePane === 'chat')
       const backEvent = new CustomEvent('app:mobileback', { cancelable: true });
       const wasNotPrevented = window.dispatchEvent(backEvent);
       // If event was defaultPrevented by a subcomponent, stop here!
@@ -145,7 +146,15 @@ export function useMobileBackNavigation({
         return;
       }
 
-      // 3. Otherwise handle view navigation
+      // 3. If in Kyara AI Chatbot Mode (appVariant === 'ai_chatbot'):
+      // Prevent jumping to 'dashboard' or falling out of SPA into a 404 / 'page doesn't exist' screen!
+      if (appVariant === 'ai_chatbot') {
+        isPoppingRef.current = true;
+        window.history.pushState({ type: 'view', view: 'chat' }, '', window.location.hash || '#chatbot');
+        return;
+      }
+
+      // 4. Otherwise handle view navigation for Task Management
       if (e.state?.view && e.state.view !== activeView && setActiveView) {
         isPoppingRef.current = true;
         setActiveView(e.state.view);
@@ -166,6 +175,7 @@ export function useMobileBackNavigation({
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [
+    appVariant,
     activeView,
     setActiveView,
     viewingUserProfile,
