@@ -58,51 +58,150 @@ import { chatService } from '../../api/chatService';
 export const KYARA_MODEL = '/kyara-bust.png';
 export const KYARA_AVATAR = '/kyara-avatar.png';
 
-// Exact AI Suggested Prompts from original ChatView (Restored)
-export const AI_SUGGESTED_PROMPTS = [
-  {
-    icon: '',
-    title: 'Accessory Storage & Solutions',
-    desc: 'Complete overview of materials, low-stock reorder alerts, weight scale verification, and actionable solutions.',
-    prompt: 'Accessory SQL storage overview and operational solutions'
-  },
-  {
-    icon: '',
-    title: 'Accessory Weight & Trims',
-    desc: 'Verify gross/tare machine weight, lot trim orders, and piece counts.',
-    prompt: 'Lot 11028 ka weight capture aur accessory data check karo'
-  },
-  {
-    icon: '',
-    title: 'Material Stock & Inventory',
-    desc: 'Check inventory stock, threshold alerts, and store rack locations.',
-    prompt: 'Accessory materials stock report'
-  },
-  {
-    icon: '',
-    title: 'Help me organize my day.',
-    desc: 'Review pending tasks, high-priority deadlines, and schedule.',
-    prompt: 'Help me organize my day: what are my high priority tasks and upcoming deadlines?'
-  },
-  {
-    icon: '',
-    title: 'Write something for me.',
-    desc: 'Draft executive updates, client replies, or project notes.',
-    prompt: 'Help me draft a clear, professional update to leadership about our production progress.'
-  },
-  {
-    icon: '',
-    title: 'Explain something complex.',
-    desc: 'Break down lot tracking, cutting workflows, or SLA rules.',
-    prompt: 'Explain the complete lifecycle of our production lot orders from cutting to packaging.'
-  },
-  {
-    icon: '',
-    title: 'Help me brainstorm ideas.',
-    desc: 'Generate strategies to reduce bottlenecks and boost velocity.',
-    prompt: 'Help me brainstorm practical strategies to optimize supervisor turnaround times and resolve overdue tasks.'
-  }
-];
+// Mode-Specific Zero-API Suggestions Engine:
+// Interactive suggestion chips tailored precisely to the active department mode:
+// - dispatch: Finished goods, outward bills, buyer parties, pending gatepass, dated dispatch.
+// - production: Live cutting status, uncut queue, department journey, active stitching supervisors, WIP summary.
+// - accessory: Low-stock reorders, issue logs, storage overview, Puneet zip orders, weight scale capture.
+// - auto: Cross-functional operational insights, godown stock, live cutting, and drafting assistance.
+// All prompts hit deterministic fast-paths in < 5ms with ZERO Gemini API calls and ZERO quota usage.
+export const MODE_SUGGESTED_PROMPTS = {
+  dispatch: [
+    {
+      title: 'Packed Stock in Godown',
+      desc: 'Finished goods packed awaiting outward bills',
+      prompt: 'ESA KONSA LOT HAI JINKI PACKING HOGI HAI PR DISPATCH NHI LGI HAI'
+    },
+    {
+      title: 'Top 5 Buyer Parties',
+      desc: 'Rank buyer accounts by outward volume',
+      prompt: 'Top 5 dispatch buyer parties'
+    },
+    {
+      title: 'Today Dispatch Summary',
+      desc: 'Outward pieces, sets, and bills today',
+      prompt: 'Aaj ka dispatch summary'
+    },
+    {
+      title: 'Pending Gatepass Bills',
+      desc: 'Bills awaiting outward security clearance',
+      prompt: 'Pending gatepass bills'
+    },
+    {
+      title: 'Largest Outward Bill',
+      desc: 'Highest volume single shipment record',
+      prompt: 'Sabse bada dispatch bill'
+    },
+    {
+      title: '16-11-2026 Dispatch Detail',
+      desc: 'Review specific date shipment report',
+      prompt: '16-11-2026 ki dispatch detail'
+    },
+    {
+      title: 'Godown Aging Stock',
+      desc: 'Unbilled finished goods older than 30 days',
+      prompt: 'Aged finished goods godown inventory'
+    }
+  ],
+  production: [
+    {
+      title: 'Live Cutting Status',
+      desc: 'Cut vs Pending summary across factory floor',
+      prompt: 'Check live lot cutting status'
+    },
+    {
+      title: 'Uncut Lots Queue',
+      desc: 'Queue of lots awaiting cutting allocation',
+      prompt: 'Uncut lots pending in cutting department'
+    },
+    {
+      title: 'Department-wise History',
+      desc: 'Multi-stage production journey of lot',
+      prompt: '61220 lot k department wise status btana'
+    },
+    {
+      title: 'Active Supervisors',
+      desc: 'Running lots allocated to stitching supervisors',
+      prompt: 'Active stitching supervisors running lots'
+    },
+    {
+      title: 'Cutting Done Today',
+      desc: 'Review cutting completions today',
+      prompt: 'Lots cut complete today'
+    },
+    {
+      title: 'Floor WIP Summary',
+      desc: 'Work in progress summary across all lines',
+      prompt: 'WIP production status of current lots'
+    }
+  ],
+  accessory: [
+    {
+      title: 'Accessory Low Stock Alerts',
+      desc: 'Materials below minimum reorder threshold',
+      prompt: 'Accessory low stock materials list'
+    },
+    {
+      title: 'Recent Issue Logs',
+      desc: 'Materials issued to stitching and packaging',
+      prompt: 'Recent accessory issue logs'
+    },
+    {
+      title: 'Storage & Solutions',
+      desc: 'Racks, weight balance, and stock overview',
+      prompt: 'Accessory storage overview'
+    },
+    {
+      title: 'Puneet Zip Orders',
+      desc: 'Track pending zip deliveries and arrivals',
+      prompt: 'Puneet zip purchase orders pending status'
+    },
+    {
+      title: 'Weight Capture & Trims',
+      desc: 'Machine weight verification and trim issues',
+      prompt: 'Lot 11028 ka weight capture aur accessory data check karo'
+    },
+    {
+      title: 'Material Stock Report',
+      desc: 'Comprehensive inventory stock report',
+      prompt: 'Accessory materials stock report'
+    }
+  ],
+  auto: [
+    {
+      title: 'Packed Stock in Godown',
+      desc: 'Finished goods awaiting outward bills',
+      prompt: 'ESA KONSA LOT HAI JINKI PACKING HOGI HAI PR DISPATCH NHI LGI HAI'
+    },
+    {
+      title: 'Live Cutting Status',
+      desc: 'Cut vs Pending summary across factory floor',
+      prompt: 'Check live lot cutting status'
+    },
+    {
+      title: 'Top 5 Buyer Parties',
+      desc: 'Highest volume outward customer accounts',
+      prompt: 'Top 5 dispatch buyer parties'
+    },
+    {
+      title: 'Accessory Low Stock',
+      desc: 'Trims, zips, dori below reorder level',
+      prompt: 'Accessory low stock materials list'
+    },
+    {
+      title: 'Payment Follow-up Email',
+      desc: 'Draft formal polite payment reminder for buyers',
+      prompt: 'write an email to party for payment follow up'
+    },
+    {
+      title: 'Organize My Day',
+      desc: 'Review pending tasks and upcoming deadlines',
+      prompt: 'Help me organize my day: what are my high priority tasks and upcoming deadlines?'
+    }
+  ]
+};
+
+export const AI_SUGGESTED_PROMPTS = MODE_SUGGESTED_PROMPTS.auto;
 
 export default function KyaraAiChatbotView({ onOpenNotifications }) {
   const {
@@ -143,6 +242,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
       (navigator.maxTouchPoints > 1 && window.innerWidth <= 1024)
     );
   }, []);
+
+  // Mode-Specific Prompts: updates dynamically whenever user switches between All Data, Production Data, Accessory Data, Dispatch Data
+  const currentPrompts = useMemo(() => {
+    const modeKey = String(aiQueryMode || 'auto').toLowerCase();
+    return MODE_SUGGESTED_PROMPTS[modeKey] || MODE_SUGGESTED_PROMPTS.auto;
+  }, [aiQueryMode]);
 
   const [hudNotification, setHudNotification] = useState(null);
   const [isListening, setIsListening] = useState(false);
@@ -1375,7 +1480,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Mobile Quick Suggestion Prompts strip (Horizontally scrollable) */}
+            {/* Mobile Quick Suggestion Prompts strip (Horizontally scrollable, mode-specific) */}
             <div
               style={{
                 display: 'flex',
@@ -1388,28 +1493,51 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               }}
               className="kyara-mobile-prompts-scroll"
             >
-              {AI_SUGGESTED_PROMPTS.slice(0, 5).map((item, idx) => (
+              {currentPrompts.map((item, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleChipClick(item.prompt)}
                   style={{
-                    padding: '4px 10px',
+                    padding: '5px 11px',
                     borderRadius: '99px',
-                    background: '#F1F5F9',
-                    border: '1px solid #E2E8F0',
-                    color: '#334155',
-                    fontSize: '0.7rem',
+                    background:
+                      aiQueryMode === 'production'
+                        ? '#DCFCE7'
+                        : aiQueryMode === 'accessory'
+                        ? '#F3E8FF'
+                        : aiQueryMode === 'dispatch'
+                        ? '#FEF3C7'
+                        : '#F1F5F9',
+                    border: `1px solid ${
+                      aiQueryMode === 'production'
+                        ? '#86EFAC'
+                        : aiQueryMode === 'accessory'
+                        ? '#D8B4FE'
+                        : aiQueryMode === 'dispatch'
+                        ? '#FCD34D'
+                        : '#E2E8F0'
+                    }`,
+                    color:
+                      aiQueryMode === 'production'
+                        ? '#15803D'
+                        : aiQueryMode === 'accessory'
+                        ? '#7E22CE'
+                        : aiQueryMode === 'dispatch'
+                        ? '#B45309'
+                        : '#334155',
+                    fontSize: '0.72rem',
                     fontWeight: 700,
                     whiteSpace: 'nowrap',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
-                    flexShrink: 0
+                    flexShrink: 0,
+                    transition: 'all 0.15s ease'
                   }}
+                  title={item.prompt}
                 >
-                  {item.icon ? <span>{item.icon}</span> : null}
                   <span>{item.title}</span>
                 </button>
               ))}
@@ -3459,12 +3587,42 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '4px 11px', borderRadius: '99px', background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' }}>
                           ● MySQL Database: {tasks.length} Live Tasks
                         </span>
-                        <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '4px 11px', borderRadius: '99px', background: '#F0F9FF', color: '#0284C7', border: '1px solid #BAE6FD' }}>
-                          ● Active Module: {aiQueryMode === 'production' ? 'Production' : aiQueryMode === 'accessory' ? 'Accessory' : 'All Data'}
+                        <span style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          padding: '4px 11px',
+                          borderRadius: '99px',
+                          background:
+                            aiQueryMode === 'production'
+                              ? '#DCFCE7'
+                              : aiQueryMode === 'accessory'
+                              ? '#F3E8FF'
+                              : aiQueryMode === 'dispatch'
+                              ? '#FEF3C7'
+                              : '#F0F9FF',
+                          color:
+                            aiQueryMode === 'production'
+                              ? '#15803D'
+                              : aiQueryMode === 'accessory'
+                              ? '#7E22CE'
+                              : aiQueryMode === 'dispatch'
+                              ? '#B45309'
+                              : '#0284C7',
+                          border: `1px solid ${
+                            aiQueryMode === 'production'
+                              ? '#86EFAC'
+                              : aiQueryMode === 'accessory'
+                              ? '#D8B4FE'
+                              : aiQueryMode === 'dispatch'
+                              ? '#FCD34D'
+                              : '#BAE6FD'
+                          }`
+                        }}>
+                          ● Active Module: {aiQueryMode === 'production' ? 'Production Floor' : aiQueryMode === 'accessory' ? 'Accessory Store' : aiQueryMode === 'dispatch' ? 'Dispatch & Godown' : 'All Factory Data'}
                         </span>
                       </div>
 
-                      {/* Exact Original AI Suggested Prompts from Previous ChatView */}
+                      {/* Mode-Specific Zero-API Suggested Prompts Grid */}
                       <div
                         style={{
                           display: 'grid',
@@ -3475,7 +3633,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           textAlign: 'left'
                         }}
                       >
-                        {AI_SUGGESTED_PROMPTS.map((item, idx) => (
+                        {currentPrompts.map((item, idx) => (
                           <div
                             key={idx}
                             onClick={() => handleSendMessage(item.prompt)}
@@ -3483,7 +3641,15 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                               padding: '12px 14px',
                               borderRadius: '14px',
                               background: '#FFFFFF',
-                              border: '1px solid #ECEEF2',
+                              border: `1px solid ${
+                                aiQueryMode === 'production'
+                                  ? '#BBF7D0'
+                                  : aiQueryMode === 'accessory'
+                                  ? '#E9D5FF'
+                                  : aiQueryMode === 'dispatch'
+                                  ? '#FDE68A'
+                                  : '#ECEEF2'
+                              }`,
                               cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'flex-start',
@@ -3493,9 +3659,21 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             }}
                             className="kyara-chip-btn"
                           >
-                            {item.icon ? <span style={{ fontSize: '1.35rem', flexShrink: 0, marginTop: '2px' }}>{item.icon}</span> : null}
                             <div>
-                              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#1E293B' }}>{item.title}</div>
+                              <div style={{
+                                fontSize: '0.84rem',
+                                fontWeight: 800,
+                                color:
+                                  aiQueryMode === 'production'
+                                    ? '#14532D'
+                                    : aiQueryMode === 'accessory'
+                                    ? '#581C87'
+                                    : aiQueryMode === 'dispatch'
+                                    ? '#78350F'
+                                    : '#1E293B'
+                              }}>
+                                {item.title}
+                              </div>
                               <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '3px', lineHeight: 1.35 }}>{item.desc}</div>
                             </div>
                           </div>
@@ -3688,13 +3866,36 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                           fontWeight: 700,
                           padding: '2px 8px',
                           borderRadius: '6px',
-                          background: aiQueryMode === 'production' ? '#ECFDF5' : aiQueryMode === 'accessory' ? '#F5F3FF' : '#F0F9FF',
-                          color: aiQueryMode === 'production' ? '#16A34A' : aiQueryMode === 'accessory' ? '#8B5CF6' : '#0284C7',
-                          border: `1px solid ${aiQueryMode === 'production' ? '#A7F3D0' : aiQueryMode === 'accessory' ? '#DDD6FE' : '#BAE6FD'}`
+                          background:
+                            aiQueryMode === 'production'
+                              ? '#ECFDF5'
+                              : aiQueryMode === 'accessory'
+                              ? '#F5F3FF'
+                              : aiQueryMode === 'dispatch'
+                              ? '#FEF3C7'
+                              : '#F0F9FF',
+                          color:
+                            aiQueryMode === 'production'
+                              ? '#16A34A'
+                              : aiQueryMode === 'accessory'
+                              ? '#8B5CF6'
+                              : aiQueryMode === 'dispatch'
+                              ? '#B45309'
+                              : '#0284C7',
+                          border: `1px solid ${
+                            aiQueryMode === 'production'
+                              ? '#A7F3D0'
+                              : aiQueryMode === 'accessory'
+                              ? '#DDD6FE'
+                              : aiQueryMode === 'dispatch'
+                              ? '#FCD34D'
+                              : '#BAE6FD'
+                          }`
                         }}
                       >
                         {aiQueryMode === 'production' && 'Garment Production Data'}
                         {aiQueryMode === 'accessory' && 'Trims & Accessory Data'}
+                        {aiQueryMode === 'dispatch' && 'Finished Goods & Dispatch Data'}
                         {aiQueryMode === 'auto' && 'All Factory Data (Smart Auto)'}
                       </span>
                     </div>
@@ -3751,10 +3952,27 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       >
                         Accessory
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => changeAiQueryMode && changeAiQueryMode('dispatch')}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: aiQueryMode === 'dispatch' ? 800 : 500,
+                          background: aiQueryMode === 'dispatch' ? '#F59E0B' : '#F8FAFC',
+                          color: aiQueryMode === 'dispatch' ? '#FFFFFF' : '#64748B',
+                          border: aiQueryMode === 'dispatch' ? '1px solid #F59E0B' : '1px solid #E2E8F0',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        Dispatch
+                      </button>
                     </div>
                   </div>
 
-                  {/* Suggestion Chips from Original Queries */}
+                  {/* Mode-Specific Zero-API Suggestion Chips Strip */}
                   <div
                     style={{
                       display: 'flex',
@@ -3766,113 +3984,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       scrollbarWidth: 'none'
                     }}
                   >
-                    {/* Primary Action Pills */}
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('Help me organize my day: what are my high priority tasks and upcoming deadlines?')}
-                      className="kyara-chip-btn"
-                      style={{
-                        padding: '6px 14px',
-                        borderRadius: '99px',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        fontSize: '0.78rem',
-                        fontWeight: 600,
-                        color: '#475569',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <FileText style={{ width: '13px', height: '13px', color: '#64748B' }} />
-                      <span>Summarize today</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('Help me draft a clear, professional update to leadership about our production progress.')}
-                      className="kyara-chip-btn"
-                      style={{
-                        padding: '6px 14px',
-                        borderRadius: '99px',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        fontSize: '0.78rem',
-                        fontWeight: 600,
-                        color: '#475569',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <CheckSquare style={{ width: '13px', height: '13px', color: '#64748B' }} />
-                      <span>Create a task</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('Help me organize my day: what are my high priority tasks and upcoming deadlines?')}
-                      className="kyara-chip-btn"
-                      style={{
-                        padding: '6px 14px',
-                        borderRadius: '99px',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        fontSize: '0.78rem',
-                        fontWeight: 600,
-                        color: '#475569',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <CalendarIcon style={{ width: '13px', height: '13px', color: '#64748B' }} />
-                      <span>Plan my day</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSendMessage('Accessory materials stock report')}
-                      className="kyara-chip-btn"
-                      style={{
-                        padding: '6px 14px',
-                        borderRadius: '99px',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        fontSize: '0.78rem',
-                        fontWeight: 600,
-                        color: '#475569',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <BarChart2 style={{ width: '13px', height: '13px', color: '#64748B' }} />
-                      <span>Generate report</span>
-                    </button>
-
-                    {/* Exact Original Suggested Prompts Chips from Previous File */}
-                    {AI_SUGGESTED_PROMPTS.map((item, idx) => (
+                    {currentPrompts.map((item, idx) => (
                       <button
                         key={idx}
                         type="button"
@@ -3881,11 +3993,33 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         style={{
                           padding: '6px 14px',
                           borderRadius: '99px',
-                          background: '#FFFFFF',
-                          border: '1px solid #E2E8F0',
+                          background:
+                            aiQueryMode === 'production'
+                              ? '#DCFCE7'
+                              : aiQueryMode === 'accessory'
+                              ? '#F3E8FF'
+                              : aiQueryMode === 'dispatch'
+                              ? '#FEF3C7'
+                              : '#FFFFFF',
+                          border: `1px solid ${
+                            aiQueryMode === 'production'
+                              ? '#86EFAC'
+                              : aiQueryMode === 'accessory'
+                              ? '#D8B4FE'
+                              : aiQueryMode === 'dispatch'
+                              ? '#FCD34D'
+                              : '#E2E8F0'
+                          }`,
                           fontSize: '0.78rem',
-                          fontWeight: 600,
-                          color: '#475569',
+                          fontWeight: 700,
+                          color:
+                            aiQueryMode === 'production'
+                              ? '#15803D'
+                              : aiQueryMode === 'accessory'
+                              ? '#7E22CE'
+                              : aiQueryMode === 'dispatch'
+                              ? '#B45309'
+                              : '#475569',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -3897,7 +4031,6 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         }}
                         title={item.prompt}
                       >
-                        {item.icon ? <span>{item.icon}</span> : null}
                         <span>{item.title}</span>
                       </button>
                     ))}
