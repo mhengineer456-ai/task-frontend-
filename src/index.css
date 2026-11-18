@@ -9020,6 +9020,34 @@ code.ai-inline-code {
   color: #ffffff;
 }
 
+.ai-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ai-excel-download-btn {
+  background: #10b981;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.2);
+}
+
+.ai-excel-download-btn:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
 /* Streaming Blinking Cursor */
 .ai-streaming-cursor {
   display: inline-block;

@@ -12,7 +12,7 @@ export default function AiFollowupChips({
 }) {
   const suggestions = useMemo(() => {
     if (Array.isArray(customFollowups) && customFollowups.length > 0) {
-      return customFollowups.slice(0, 3);
+      return customFollowups.slice(0, 8);
     }
 
     if (!text || typeof text !== 'string') return [];

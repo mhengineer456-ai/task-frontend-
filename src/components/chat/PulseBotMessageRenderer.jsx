@@ -10,6 +10,7 @@ import {
   Table as TableIcon,
   Tag,
   FileText,
+  FileSpreadsheet,
   Trash2,
   Download
 } from 'lucide-react';
@@ -231,6 +232,25 @@ export default function PulseBotMessageRenderer({
     }
     return `${BASE_URL}/chat/pdf/uncut-lots-pending`;
   }, [pdfInfo, isBarcodePipeline]);
+
+  const excelDownloadHref = useMemo(() => {
+    let rawUrl = pdfInfo?.excelUrl;
+    if (!rawUrl && pdfInfo?.downloadUrl) {
+      if (pdfInfo.downloadUrl.includes('/chat/pdf/packed-') || pdfInfo.downloadUrl.includes('/chat/pdf/dispatch-summary')) {
+        rawUrl = pdfInfo.downloadUrl.replace('/pdf/', '/excel/');
+      } else if (pdfInfo.downloadUrl.includes('/pdf/')) {
+        rawUrl = pdfInfo.downloadUrl.includes('?') ? `${pdfInfo.downloadUrl}&format=excel` : `${pdfInfo.downloadUrl}?format=excel`;
+      }
+    }
+    if (!rawUrl) return null;
+    let url = rawUrl;
+    if (url.includes('localhost:5000')) {
+      url = url.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^https?:\/\/localhost:5000/i, BASE_URL);
+    }
+    if (url.startsWith('http')) return url;
+    const cleanPath = url.replace(/^\/api\/?/i, '');
+    return `${BASE_URL}/${cleanPath}`;
+  }, [pdfInfo]);
 
   const handleCopyLot = (lotObj) => {
     const barcodePart = lotObj.barcode ? ` | Barcode: ${lotObj.barcode}` : (lotObj.emb && lotObj.emb !== 'NA' ? ` | Emb: ${lotObj.emb}` : '');
@@ -577,15 +597,31 @@ export default function PulseBotMessageRenderer({
               <div className="ai-pdf-subtitle">{pdfInfo.filename || 'Document.pdf'} • Ready for Download</div>
             </div>
           </div>
-          <a
-            href={pdfDownloadHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ai-pdf-download-btn"
-          >
-            <Download style={{ width: '13px', height: '13px' }} />
-            <span>Download PDF</span>
-          </a>
+          <div className="ai-card-actions">
+            <a
+              href={pdfDownloadHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={pdfInfo.filename || 'Document.pdf'}
+              className="ai-pdf-download-btn"
+            >
+              <Download style={{ width: '13px', height: '13px' }} />
+              <span>Download PDF</span>
+            </a>
+
+            {excelDownloadHref && (
+              <a
+                href={excelDownloadHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={pdfInfo.excelFilename || (pdfInfo.filename ? pdfInfo.filename.replace(/\.pdf$/i, '.xlsx') : 'Report.xlsx')}
+                className="ai-excel-download-btn"
+              >
+                <FileSpreadsheet style={{ width: '13px', height: '13px' }} />
+                <span>Download Excel (.xlsx)</span>
+              </a>
+            )}
+          </div>
         </div>
       )}
 

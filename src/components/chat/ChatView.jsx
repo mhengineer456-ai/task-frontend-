@@ -82,6 +82,12 @@ const extractPdfInfo = (msg) => {
     if (att.downloadUrl && (att.downloadUrl.includes('localhost:5000') || att.downloadUrl.startsWith('/'))) {
       att.downloadUrl = att.downloadUrl.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^\/api/i, BASE_URL);
     }
+    if (att.excelUrl && (att.excelUrl.includes('localhost:5000') || att.excelUrl.startsWith('/'))) {
+      att.excelUrl = att.excelUrl.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^\/api/i, BASE_URL);
+    } else if (att.downloadUrl && (att.downloadUrl.includes('/pdf/packed-') || att.downloadUrl.includes('/pdf/dispatch-summary'))) {
+      att.excelUrl = att.downloadUrl.replace('/pdf/', '/excel/');
+      att.excelFilename = (att.filename || 'Report.pdf').replace(/\.pdf$/i, '.xlsx');
+    }
     return att;
   }
   if (msg?.fileAttachment?.downloadUrl) return msg.fileAttachment;
@@ -196,6 +202,44 @@ const extractPdfInfo = (msg) => {
       downloadUrl: `${BASE_URL}/chat/pdf/uncut-lots-pending`,
       filename: `Cutting_Pending_Uncut_Lots_Report.pdf`,
       title: `Cutting Pending (Uncut) Lots Floor Pipeline Report`
+    };
+  }
+
+  // 6. Check for Packed Awaiting Dispatch (Zero Dispatch) PDF / Excel link
+  const zeroDispMatch = msg.text.match(/\[(.*?)\]\((https?:\/\/[^\s)]+\/api\/chat\/pdf\/packed-awaiting-dispatch[^\s)]*|.*?\/api\/chat\/pdf\/packed-awaiting-dispatch[^\s)]*)\)/i);
+  if (zeroDispMatch) {
+    let downloadUrl = `${BASE_URL}/chat/pdf/packed-awaiting-dispatch`;
+    if (zeroDispMatch[2]?.includes('?')) {
+      const q = zeroDispMatch[2].slice(zeroDispMatch[2].indexOf('?'));
+      downloadUrl = `${BASE_URL}/chat/pdf/packed-awaiting-dispatch${q}`;
+    }
+    const excelUrl = downloadUrl.replace('/pdf/', '/excel/');
+    return {
+      type: 'packed-awaiting-dispatch',
+      downloadUrl,
+      excelUrl,
+      filename: 'Packed_Awaiting_Dispatch_Zero_Dispatch.pdf',
+      excelFilename: 'Packed_Awaiting_Dispatch_Zero_Dispatch.xlsx',
+      title: 'Packed Goods Zero Dispatch Audit'
+    };
+  }
+
+  // 7. Check for Packed Partial Dispatch PDF / Excel link
+  const partialDispMatch = msg.text.match(/\[(.*?)\]\((https?:\/\/[^\s)]+\/api\/chat\/pdf\/packed-partial-dispatch[^\s)]*|.*?\/api\/chat\/pdf\/packed-partial-dispatch[^\s)]*)\)/i);
+  if (partialDispMatch) {
+    let downloadUrl = `${BASE_URL}/chat/pdf/packed-partial-dispatch`;
+    if (partialDispMatch[2]?.includes('?')) {
+      const q = partialDispMatch[2].slice(partialDispMatch[2].indexOf('?'));
+      downloadUrl = `${BASE_URL}/chat/pdf/packed-partial-dispatch${q}`;
+    }
+    const excelUrl = downloadUrl.replace('/pdf/', '/excel/');
+    return {
+      type: 'packed-partial-dispatch',
+      downloadUrl,
+      excelUrl,
+      filename: 'Packed_Partial_Dispatch_Stock_Balance.pdf',
+      excelFilename: 'Packed_Partial_Dispatch_Stock_Balance.xlsx',
+      title: 'Packed Goods Partial Dispatch Audit'
     };
   }
 
@@ -3472,29 +3516,57 @@ export default function ChatView() {
                               </div>
                             </div>
 
-                            <a
-                              href={pdfInfo.downloadUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              download={pdfInfo.filename}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                background: isSelf ? '#ffffff' : (pdfInfo.type === 'accessory-issue-logs' ? '#4f46e5' : (pdfInfo.type === 'accessory-stock' ? '#0284c7' : 'var(--brand-primary)')),
-                                color: isSelf ? (pdfInfo.type === 'accessory-issue-logs' ? '#4f46e5' : (pdfInfo.type === 'accessory-stock' ? '#0284c7' : 'var(--brand-primary)')) : '#ffffff',
-                                padding: '6px 14px',
-                                borderRadius: '8px',
-                                fontSize: '0.78rem',
-                                fontWeight: 700,
-                                textDecoration: 'none',
-                                boxShadow: '0 2px 5px rgba(0, 0, 0, 0.1)',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              <Download style={{ width: '14px', height: '14px' }} />
-                              <span>{pdfInfo.type === 'accessory-issue-logs' ? 'Download Issue Logs PDF' : (pdfInfo.type === 'accessory-stock' ? 'Download Stock PDF' : (pdfInfo.type === 'barcode_pending' ? 'Download Barcode Report PDF' : (pdfInfo.type === 'uncut_pending' ? 'Download Uncut Lots PDF' : 'Download PDF')))}</span>
-                            </a>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <a
+                                href={pdfInfo.downloadUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download={pdfInfo.filename}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  background: isSelf ? '#ffffff' : (pdfInfo.type === 'accessory-issue-logs' ? '#4f46e5' : (pdfInfo.type === 'accessory-stock' ? '#0284c7' : 'var(--brand-primary)')),
+                                  color: isSelf ? (pdfInfo.type === 'accessory-issue-logs' ? '#4f46e5' : (pdfInfo.type === 'accessory-stock' ? '#0284c7' : 'var(--brand-primary)')) : '#ffffff',
+                                  padding: '6px 14px',
+                                  borderRadius: '8px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                  boxShadow: '0 2px 5px rgba(0, 0, 0, 0.1)',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                <Download style={{ width: '14px', height: '14px' }} />
+                                <span>{pdfInfo.type === 'accessory-issue-logs' ? 'Download Issue Logs PDF' : (pdfInfo.type === 'accessory-stock' ? 'Download Stock PDF' : (pdfInfo.type === 'barcode_pending' ? 'Download Barcode Report PDF' : (pdfInfo.type === 'uncut_pending' ? 'Download Uncut Lots PDF' : 'Download PDF')))}</span>
+                              </a>
+
+                              {pdfInfo.excelUrl && (
+                                <a
+                                  href={pdfInfo.excelUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download={pdfInfo.excelFilename || `${pdfInfo.filename ? pdfInfo.filename.replace(/\.pdf$/i, '') : 'Report'}.xlsx`}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    background: '#10b981',
+                                    color: '#ffffff',
+                                    padding: '6px 14px',
+                                    borderRadius: '8px',
+                                    fontSize: '0.78rem',
+                                    fontWeight: 700,
+                                    textDecoration: 'none',
+                                    boxShadow: '0 2px 5px rgba(0, 0, 0, 0.1)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <FileSpreadsheet style={{ width: '14px', height: '14px' }} />
+                                  <span>Download Excel (.xlsx)</span>
+                                </a>
+                              )}
+                            </div>
                           </div>
                         );
                       })()}

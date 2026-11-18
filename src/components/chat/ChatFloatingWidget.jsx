@@ -55,6 +55,12 @@ const extractPdfInfo = (msg) => {
     if (att.downloadUrl && (att.downloadUrl.includes('localhost:5000') || att.downloadUrl.startsWith('/'))) {
       att.downloadUrl = att.downloadUrl.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^\/api/i, BASE_URL);
     }
+    if (att.excelUrl && (att.excelUrl.includes('localhost:5000') || att.excelUrl.startsWith('/'))) {
+      att.excelUrl = att.excelUrl.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^\/api/i, BASE_URL);
+    } else if (att.downloadUrl && (att.downloadUrl.includes('/pdf/packed-') || att.downloadUrl.includes('/pdf/dispatch-summary'))) {
+      att.excelUrl = att.downloadUrl.replace('/pdf/', '/excel/');
+      att.excelFilename = (att.filename || 'Report.pdf').replace(/\.pdf$/i, '.xlsx');
+    }
     return att;
   }
   if (msg?.fileAttachment?.downloadUrl) return msg.fileAttachment;
@@ -106,6 +112,44 @@ const extractPdfInfo = (msg) => {
       downloadUrl: `${BASE_URL}/chat/pdf/uncut-lots-pending`,
       filename: `Cutting_Pending_Uncut_Lots_Report.pdf`,
       title: `Cutting Pending (Uncut) Lots Floor Pipeline Report`
+    };
+  }
+
+  // 5. Check for Packed Awaiting Dispatch (Zero Dispatch) PDF / Excel link
+  const zeroDispMatch = msg.text.match(/\[(.*?)\]\((https?:\/\/[^\s)]+\/api\/chat\/pdf\/packed-awaiting-dispatch[^\s)]*|.*?\/api\/chat\/pdf\/packed-awaiting-dispatch[^\s)]*)\)/i);
+  if (zeroDispMatch) {
+    let downloadUrl = `${BASE_URL}/chat/pdf/packed-awaiting-dispatch`;
+    if (zeroDispMatch[2]?.includes('?')) {
+      const q = zeroDispMatch[2].slice(zeroDispMatch[2].indexOf('?'));
+      downloadUrl = `${BASE_URL}/chat/pdf/packed-awaiting-dispatch${q}`;
+    }
+    const excelUrl = downloadUrl.replace('/pdf/', '/excel/');
+    return {
+      type: 'packed-awaiting-dispatch',
+      downloadUrl,
+      excelUrl,
+      filename: 'Packed_Awaiting_Dispatch_Zero_Dispatch.pdf',
+      excelFilename: 'Packed_Awaiting_Dispatch_Zero_Dispatch.xlsx',
+      title: 'Packed Goods Zero Dispatch Audit'
+    };
+  }
+
+  // 6. Check for Packed Partial Dispatch PDF / Excel link
+  const partialDispMatch = msg.text.match(/\[(.*?)\]\((https?:\/\/[^\s)]+\/api\/chat\/pdf\/packed-partial-dispatch[^\s)]*|.*?\/api\/chat\/pdf\/packed-partial-dispatch[^\s)]*)\)/i);
+  if (partialDispMatch) {
+    let downloadUrl = `${BASE_URL}/chat/pdf/packed-partial-dispatch`;
+    if (partialDispMatch[2]?.includes('?')) {
+      const q = partialDispMatch[2].slice(partialDispMatch[2].indexOf('?'));
+      downloadUrl = `${BASE_URL}/chat/pdf/packed-partial-dispatch${q}`;
+    }
+    const excelUrl = downloadUrl.replace('/pdf/', '/excel/');
+    return {
+      type: 'packed-partial-dispatch',
+      downloadUrl,
+      excelUrl,
+      filename: 'Packed_Partial_Dispatch_Stock_Balance.pdf',
+      excelFilename: 'Packed_Partial_Dispatch_Stock_Balance.xlsx',
+      title: 'Packed Goods Partial Dispatch Audit'
     };
   }
 
@@ -1915,28 +1959,55 @@ export default function ChatFloatingWidget() {
                                   {pdfInfo.title || `Lot ${pdfInfo.lotNumber} Slip`}
                                 </div>
                               </div>
-                              <a
-                                href={pdfInfo.downloadUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                download={pdfInfo.filename}
-                                style={{
-                                  background: isSelf ? '#ffffff' : '#0284c7',
-                                  color: isSelf ? '#0284c7' : '#ffffff',
-                                  padding: '3px 8px',
-                                  borderRadius: '6px',
-                                  fontSize: '0.68rem',
-                                  fontWeight: 700,
-                                  textDecoration: 'none',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px',
-                                  flexShrink: 0
-                                }}
-                              >
-                                <Download style={{ width: '11px', height: '11px' }} />
-                                <span>PDF</span>
-                              </a>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                                <a
+                                  href={pdfInfo.downloadUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  download={pdfInfo.filename}
+                                  style={{
+                                    background: isSelf ? '#ffffff' : '#0284c7',
+                                    color: isSelf ? '#0284c7' : '#ffffff',
+                                    padding: '3px 8px',
+                                    borderRadius: '6px',
+                                    fontSize: '0.68rem',
+                                    fontWeight: 700,
+                                    textDecoration: 'none',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '3px',
+                                    flexShrink: 0
+                                  }}
+                                >
+                                  <Download style={{ width: '11px', height: '11px' }} />
+                                  <span>PDF</span>
+                                </a>
+
+                                {pdfInfo.excelUrl && (
+                                  <a
+                                    href={pdfInfo.excelUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    download={pdfInfo.excelFilename || `${pdfInfo.filename ? pdfInfo.filename.replace(/\.pdf$/i, '') : 'Report'}.xlsx`}
+                                    style={{
+                                      background: '#10b981',
+                                      color: '#ffffff',
+                                      padding: '3px 8px',
+                                      borderRadius: '6px',
+                                      fontSize: '0.68rem',
+                                      fontWeight: 700,
+                                      textDecoration: 'none',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '3px',
+                                      flexShrink: 0
+                                    }}
+                                  >
+                                    <FileSpreadsheet style={{ width: '11px', height: '11px' }} />
+                                    <span>Excel</span>
+                                  </a>
+                                )}
+                              </div>
                             </div>
                           );
                         })()}

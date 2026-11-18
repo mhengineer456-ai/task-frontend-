@@ -73,6 +73,56 @@ export const MODE_SUGGESTED_PROMPTS = {
       prompt: 'THIS MUCH LOT HAVING BARCODE WILL PRINT OR WE SAY PACKED , BUT IN DISPATCH BILL ITEMS SHEET WE DONT DO ANY SINGLE DISPATCH OF THAT LOT'
     },
     {
+      title: 'Packed • Partial Dispatch Stock',
+      desc: 'Stock data having lots in packed sheet with some outward dispatch',
+      prompt: 'stock data having lots present in packed sheet and also doing some dispatch of that lot'
+    },
+    {
+      title: 'Partial Stock Filter Wizard',
+      desc: 'Interactive step-by-step filter: Season, Garment, Brand, Party',
+      prompt: 'Partial dispatch filter wizard'
+    },
+    {
+      title: 'Partial Dispatch: Winter Stock',
+      desc: 'Winter season packed lots with some dispatch and balance in godown',
+      prompt: 'Winter partial dispatch stock'
+    },
+    {
+      title: 'Partial Dispatch: Summer Stock',
+      desc: 'Summer season packed lots with some dispatch and balance in godown',
+      prompt: 'Summer partial dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Winter Stock',
+      desc: 'Winter season packed lots with 0 outward dispatch',
+      prompt: 'Winter zero dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Summer Stock',
+      desc: 'Summer season packed lots with 0 outward dispatch',
+      prompt: 'Summer zero dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Jackets',
+      desc: 'Packed jackets ready in godown with 0 dispatch',
+      prompt: 'Jacket zero dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Shirts',
+      desc: 'Packed shirts ready in godown with 0 dispatch',
+      prompt: 'Shirt zero dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Lowers',
+      desc: 'Packed lowers and track pants with 0 dispatch',
+      prompt: 'Lower zero dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch PDF Report',
+      desc: 'Download verified zero-dispatch audit PDF',
+      prompt: 'Packed goods awaiting dispatch zero dispatch audit PDF report'
+    },
+    {
       title: 'Packed Stock in Godown',
       desc: 'Finished goods packed awaiting outward bills',
       prompt: 'ESA KONSA LOT HAI JINKI PACKING HOGI HAI PR DISPATCH NHI LGI HAI'
@@ -177,6 +227,36 @@ export const MODE_SUGGESTED_PROMPTS = {
       title: 'Barcode Done • Zero Dispatch',
       desc: 'Barcode printed lots with 0 dispatch in dispatch bill items',
       prompt: 'THIS MUCH LOT HAVING BARCODE WILL PRINT OR WE SAY PACKED , BUT IN DISPATCH BILL ITEMS SHEET WE DONT DO ANY SINGLE DISPATCH OF THAT LOT'
+    },
+    {
+      title: 'Packed • Partial Dispatch Stock',
+      desc: 'Stock data having lots in packed sheet with some outward dispatch',
+      prompt: 'stock data having lots present in packed sheet and also doing some dispatch of that lot'
+    },
+    {
+      title: 'Partial Stock Filter Wizard',
+      desc: 'Interactive step-by-step filter: Season, Garment, Brand, Party',
+      prompt: 'Partial dispatch filter wizard'
+    },
+    {
+      title: 'Partial Dispatch: Winter Stock',
+      desc: 'Winter season packed lots with some dispatch and balance in godown',
+      prompt: 'Winter partial dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Winter Stock',
+      desc: 'Winter season packed lots with 0 outward dispatch',
+      prompt: 'Winter zero dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Summer Stock',
+      desc: 'Summer season packed lots with 0 outward dispatch',
+      prompt: 'Summer zero dispatch stock'
+    },
+    {
+      title: 'Zero Dispatch: Jackets',
+      desc: 'Packed jackets ready in godown with 0 dispatch',
+      prompt: 'Jacket zero dispatch stock'
     },
     {
       title: 'Packed Stock in Godown',

@@ -29,6 +29,9 @@ export default function AiResponseActions({
   const cleanText = React.useMemo(() => {
     if (!text || typeof text !== 'string') return '';
     return text
+      .replace(/`?railway\.issue_logs`?/gi, 'Accessory Issue Logs')
+      .replace(/`?railway\.materials`?/gi, 'Accessory Inventory Records')
+      .replace(/\brailway\b/gi, 'Factory Suite Pro')
       .replace(/```[\s\S]*?```/g, '') // remove large raw code blocks from speech
       .replace(/[*_#`~>|]/g, '')
       .replace(/\[(.*?)\]\(.*?\)/g, '$1')
