@@ -1187,10 +1187,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (changeAiQueryMode) changeAiQueryMode('dispatch');
-                  setIsDispatchModalOpen(true);
-                }}
+                onClick={() => changeAiQueryMode && changeAiQueryMode('dispatch')}
                 style={{
                   padding: '3px 9px',
                   borderRadius: '99px',
@@ -3237,10 +3234,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        if (changeAiQueryMode) changeAiQueryMode('dispatch');
-                        setIsDispatchModalOpen(true);
-                      }}
+                      onClick={() => changeAiQueryMode && changeAiQueryMode('dispatch')}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
