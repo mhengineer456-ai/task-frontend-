@@ -68,6 +68,11 @@ export const KYARA_AVATAR = '/kyara-avatar.png';
 export const MODE_SUGGESTED_PROMPTS = {
   dispatch: [
     {
+      title: 'Barcode Done • Zero Dispatch',
+      desc: 'Barcode printed / packed lots with 0 dispatch in dispatch bill items',
+      prompt: 'THIS MUCH LOT HAVING BARCODE WILL PRINT OR WE SAY PACKED , BUT IN DISPATCH BILL ITEMS SHEET WE DONT DO ANY SINGLE DISPATCH OF THAT LOT'
+    },
+    {
       title: 'Packed Stock in Godown',
       desc: 'Finished goods packed awaiting outward bills',
       prompt: 'ESA KONSA LOT HAI JINKI PACKING HOGI HAI PR DISPATCH NHI LGI HAI'
@@ -168,6 +173,11 @@ export const MODE_SUGGESTED_PROMPTS = {
     }
   ],
   auto: [
+    {
+      title: 'Barcode Done • Zero Dispatch',
+      desc: 'Barcode printed lots with 0 dispatch in dispatch bill items',
+      prompt: 'THIS MUCH LOT HAVING BARCODE WILL PRINT OR WE SAY PACKED , BUT IN DISPATCH BILL ITEMS SHEET WE DONT DO ANY SINGLE DISPATCH OF THAT LOT'
+    },
     {
       title: 'Packed Stock in Godown',
       desc: 'Finished goods awaiting outward bills',
@@ -389,10 +399,10 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
   const liveChannelMessages = (chatMessages[targetChannelId] && chatMessages[targetChannelId].length > 0)
     ? chatMessages[targetChannelId]
     : (activeUser?.id && chatMessages[`chan-ai-${activeUser.id}`] && chatMessages[`chan-ai-${activeUser.id}`].length > 0)
-    ? chatMessages[`chan-ai-${activeUser.id}`]
-    : (chatMessages['chan-ai'] && chatMessages['chan-ai'].length > 0)
-    ? chatMessages['chan-ai']
-    : [];
+      ? chatMessages[`chan-ai-${activeUser.id}`]
+      : (chatMessages['chan-ai'] && chatMessages['chan-ai'].length > 0)
+        ? chatMessages['chan-ai']
+        : [];
 
   // Live real conversation history directly from MySQL database (Zero mock/sample messages)
   const displayedMessages = useMemo(() => {
@@ -1505,27 +1515,26 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       aiQueryMode === 'production'
                         ? '#DCFCE7'
                         : aiQueryMode === 'accessory'
-                        ? '#F3E8FF'
-                        : aiQueryMode === 'dispatch'
-                        ? '#FEF3C7'
-                        : '#F1F5F9',
-                    border: `1px solid ${
-                      aiQueryMode === 'production'
+                          ? '#F3E8FF'
+                          : aiQueryMode === 'dispatch'
+                            ? '#FEF3C7'
+                            : '#F1F5F9',
+                    border: `1px solid ${aiQueryMode === 'production'
                         ? '#86EFAC'
                         : aiQueryMode === 'accessory'
-                        ? '#D8B4FE'
-                        : aiQueryMode === 'dispatch'
-                        ? '#FCD34D'
-                        : '#E2E8F0'
-                    }`,
+                          ? '#D8B4FE'
+                          : aiQueryMode === 'dispatch'
+                            ? '#FCD34D'
+                            : '#E2E8F0'
+                      }`,
                     color:
                       aiQueryMode === 'production'
                         ? '#15803D'
                         : aiQueryMode === 'accessory'
-                        ? '#7E22CE'
-                        : aiQueryMode === 'dispatch'
-                        ? '#B45309'
-                        : '#334155',
+                          ? '#7E22CE'
+                          : aiQueryMode === 'dispatch'
+                            ? '#B45309'
+                            : '#334155',
                     fontSize: '0.72rem',
                     fontWeight: 700,
                     whiteSpace: 'nowrap',
@@ -3596,27 +3605,26 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             aiQueryMode === 'production'
                               ? '#DCFCE7'
                               : aiQueryMode === 'accessory'
-                              ? '#F3E8FF'
-                              : aiQueryMode === 'dispatch'
-                              ? '#FEF3C7'
-                              : '#F0F9FF',
+                                ? '#F3E8FF'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#FEF3C7'
+                                  : '#F0F9FF',
                           color:
                             aiQueryMode === 'production'
                               ? '#15803D'
                               : aiQueryMode === 'accessory'
-                              ? '#7E22CE'
-                              : aiQueryMode === 'dispatch'
-                              ? '#B45309'
-                              : '#0284C7',
-                          border: `1px solid ${
-                            aiQueryMode === 'production'
+                                ? '#7E22CE'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#B45309'
+                                  : '#0284C7',
+                          border: `1px solid ${aiQueryMode === 'production'
                               ? '#86EFAC'
                               : aiQueryMode === 'accessory'
-                              ? '#D8B4FE'
-                              : aiQueryMode === 'dispatch'
-                              ? '#FCD34D'
-                              : '#BAE6FD'
-                          }`
+                                ? '#D8B4FE'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#FCD34D'
+                                  : '#BAE6FD'
+                            }`
                         }}>
                           ● Active Module: {aiQueryMode === 'production' ? 'Production Floor' : aiQueryMode === 'accessory' ? 'Accessory Store' : aiQueryMode === 'dispatch' ? 'Dispatch & Godown' : 'All Factory Data'}
                         </span>
@@ -3641,15 +3649,14 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                               padding: '12px 14px',
                               borderRadius: '14px',
                               background: '#FFFFFF',
-                              border: `1px solid ${
-                                aiQueryMode === 'production'
+                              border: `1px solid ${aiQueryMode === 'production'
                                   ? '#BBF7D0'
                                   : aiQueryMode === 'accessory'
-                                  ? '#E9D5FF'
-                                  : aiQueryMode === 'dispatch'
-                                  ? '#FDE68A'
-                                  : '#ECEEF2'
-                              }`,
+                                    ? '#E9D5FF'
+                                    : aiQueryMode === 'dispatch'
+                                      ? '#FDE68A'
+                                      : '#ECEEF2'
+                                }`,
                               cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'flex-start',
@@ -3667,10 +3674,10 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   aiQueryMode === 'production'
                                     ? '#14532D'
                                     : aiQueryMode === 'accessory'
-                                    ? '#581C87'
-                                    : aiQueryMode === 'dispatch'
-                                    ? '#78350F'
-                                    : '#1E293B'
+                                      ? '#581C87'
+                                      : aiQueryMode === 'dispatch'
+                                        ? '#78350F'
+                                        : '#1E293B'
                               }}>
                                 {item.title}
                               </div>
@@ -3870,27 +3877,26 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             aiQueryMode === 'production'
                               ? '#ECFDF5'
                               : aiQueryMode === 'accessory'
-                              ? '#F5F3FF'
-                              : aiQueryMode === 'dispatch'
-                              ? '#FEF3C7'
-                              : '#F0F9FF',
+                                ? '#F5F3FF'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#FEF3C7'
+                                  : '#F0F9FF',
                           color:
                             aiQueryMode === 'production'
                               ? '#16A34A'
                               : aiQueryMode === 'accessory'
-                              ? '#8B5CF6'
-                              : aiQueryMode === 'dispatch'
-                              ? '#B45309'
-                              : '#0284C7',
-                          border: `1px solid ${
-                            aiQueryMode === 'production'
+                                ? '#8B5CF6'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#B45309'
+                                  : '#0284C7',
+                          border: `1px solid ${aiQueryMode === 'production'
                               ? '#A7F3D0'
                               : aiQueryMode === 'accessory'
-                              ? '#DDD6FE'
-                              : aiQueryMode === 'dispatch'
-                              ? '#FCD34D'
-                              : '#BAE6FD'
-                          }`
+                                ? '#DDD6FE'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#FCD34D'
+                                  : '#BAE6FD'
+                            }`
                         }}
                       >
                         {aiQueryMode === 'production' && 'Garment Production Data'}
@@ -3997,29 +4003,28 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             aiQueryMode === 'production'
                               ? '#DCFCE7'
                               : aiQueryMode === 'accessory'
-                              ? '#F3E8FF'
-                              : aiQueryMode === 'dispatch'
-                              ? '#FEF3C7'
-                              : '#FFFFFF',
-                          border: `1px solid ${
-                            aiQueryMode === 'production'
+                                ? '#F3E8FF'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#FEF3C7'
+                                  : '#FFFFFF',
+                          border: `1px solid ${aiQueryMode === 'production'
                               ? '#86EFAC'
                               : aiQueryMode === 'accessory'
-                              ? '#D8B4FE'
-                              : aiQueryMode === 'dispatch'
-                              ? '#FCD34D'
-                              : '#E2E8F0'
-                          }`,
+                                ? '#D8B4FE'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#FCD34D'
+                                  : '#E2E8F0'
+                            }`,
                           fontSize: '0.78rem',
                           fontWeight: 700,
                           color:
                             aiQueryMode === 'production'
                               ? '#15803D'
                               : aiQueryMode === 'accessory'
-                              ? '#7E22CE'
-                              : aiQueryMode === 'dispatch'
-                              ? '#B45309'
-                              : '#475569',
+                                ? '#7E22CE'
+                                : aiQueryMode === 'dispatch'
+                                  ? '#B45309'
+                                  : '#475569',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -4307,168 +4312,168 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               ) : (
                 <>
                   {/* Widget 1: Calendar */}
-              <div
-                style={{
-                  background: '#FFFFFF',
-                  borderRadius: '20px',
-                  padding: '16px 18px',
-                  border: '1px solid #ECEEF2',
-                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                  <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Calendar</h4>
-                  <button
-                    type="button"
-                    onClick={() => switchToTaskManagement('calendar')}
-                    style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: '20px',
+                      padding: '16px 18px',
+                      border: '1px solid #ECEEF2',
+                      boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                    }}
                   >
-                    View Calendar &gt;
-                  </button>
-                </div>
-
-                <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600, marginBottom: '12px' }}>
-                  Today • {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                </div>
-
-                {/* Real Upcoming Tasks List */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
-                  {upcomingTasks.length > 0 ? (
-                    upcomingTasks.map((t, idx) => (
-                      <div key={t.id || idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
-                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: t.priority === 'High' || t.priority === 'Urgent' ? '#EF4444' : '#3B82F6', flexShrink: 0 }} />
-                          <span style={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94A3B8', fontSize: '0.72rem', flexShrink: 0, marginLeft: '8px' }}>
-                          <span>{t.dueDate ? new Date(t.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (t.priority || 'Normal')}</span>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div style={{ fontSize: '0.75rem', color: '#94A3B8', fontStyle: 'italic', padding: '6px 0' }}>
-                      No pending tasks due today
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Calendar</h4>
+                      <button
+                        type="button"
+                        onClick={() => switchToTaskManagement('calendar')}
+                        style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                      >
+                        View Calendar &gt;
+                      </button>
                     </div>
-                  )}
-                </div>
 
-                {/* Add Event Button (Soft Blue Pill) */}
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: '99px',
-                    background: '#C7DDFF',
-                    border: 'none',
-                    color: '#1E3A8A',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  Add Event
-                </button>
-              </div>
+                    <div style={{ fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600, marginBottom: '12px' }}>
+                      Today • {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    </div>
 
-              {/* Widget 2: Real Project Progress */}
-              <div
-                style={{
-                  background: '#FFFFFF',
-                  borderRadius: '20px',
-                  padding: '16px 18px',
-                  border: '1px solid #ECEEF2',
-                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#1E293B' }} />
-                    <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Project Progress</h4>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => switchToTaskManagement('kanban')}
-                    style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-                  >
-                    View all
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {projectStats.map((p, idx) => {
-                    const barColors = ['#10B981', '#F59E0B', '#8B5CF6'];
-                    const color = barColors[idx % barColors.length];
-                    return (
-                      <div key={p.name || idx}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
-                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>{p.name}</span>
-                          <span style={{ fontWeight: 800, color: '#1E293B' }}>{p.percent}% ({p.completed}/{p.total})</span>
+                    {/* Real Upcoming Tasks List */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
+                      {upcomingTasks.length > 0 ? (
+                        upcomingTasks.map((t, idx) => (
+                          <div key={t.id || idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: t.priority === 'High' || t.priority === 'Urgent' ? '#EF4444' : '#3B82F6', flexShrink: 0 }} />
+                              <span style={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94A3B8', fontSize: '0.72rem', flexShrink: 0, marginLeft: '8px' }}>
+                              <span>{t.dueDate ? new Date(t.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (t.priority || 'Normal')}</span>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div style={{ fontSize: '0.75rem', color: '#94A3B8', fontStyle: 'italic', padding: '6px 0' }}>
+                          No pending tasks due today
                         </div>
-                        <div style={{ height: '5px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
-                          <div style={{ height: '100%', width: `${Math.max(p.percent, 3)}%`, background: color, borderRadius: '99px', transition: 'width 0.3s ease' }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                      )}
+                    </div>
 
-              {/* Widget 3: Real Activity Feed */}
-              <div
-                style={{
-                  background: '#FFFFFF',
-                  borderRadius: '20px',
-                  padding: '16px 18px',
-                  border: '1px solid #ECEEF2',
-                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#1E293B' }} />
-                    <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Activity Feed</h4>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => switchToTaskManagement('audit')}
-                    style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-                  >
-                    View all
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {recentActivities.map((act) => (
-                    <div
-                      key={act.id}
+                    {/* Add Event Button (Soft Blue Pill) */}
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateModalOpen(true)}
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '9px',
-                        padding: '7px 10px',
-                        borderRadius: '12px',
-                        background: '#F8FAFC'
+                        width: '100%',
+                        padding: '8px 12px',
+                        borderRadius: '99px',
+                        background: '#C7DDFF',
+                        border: 'none',
+                        color: '#1E3A8A',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease'
                       }}
                     >
-                      <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#0284C7', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <CheckCircle2 style={{ width: '12px', height: '12px' }} />
+                      Add Event
+                    </button>
+                  </div>
+
+                  {/* Widget 2: Real Project Progress */}
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: '20px',
+                      padding: '16px 18px',
+                      border: '1px solid #ECEEF2',
+                      boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#1E293B' }} />
+                        <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Project Progress</h4>
                       </div>
-                      <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
-                        <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {act.action}
-                        </div>
-                        <div style={{ fontSize: '0.66rem', color: '#94A3B8' }}>{act.time}</div>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => switchToTaskManagement('kanban')}
+                        style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                      >
+                        View all
+                      </button>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {projectStats.map((p, idx) => {
+                        const barColors = ['#10B981', '#F59E0B', '#8B5CF6'];
+                        const color = barColors[idx % barColors.length];
+                        return (
+                          <div key={p.name || idx}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>{p.name}</span>
+                              <span style={{ fontWeight: 800, color: '#1E293B' }}>{p.percent}% ({p.completed}/{p.total})</span>
+                            </div>
+                            <div style={{ height: '5px', background: '#F1F5F9', borderRadius: '99px', overflow: 'hidden' }}>
+                              <div style={{ height: '100%', width: `${Math.max(p.percent, 3)}%`, background: color, borderRadius: '99px', transition: 'width 0.3s ease' }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Widget 3: Real Activity Feed */}
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: '20px',
+                      padding: '16px 18px',
+                      border: '1px solid #ECEEF2',
+                      boxShadow: '0 2px 10px rgba(0, 0, 0, 0.02)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#1E293B' }} />
+                        <h4 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1E293B', margin: 0 }}>Activity Feed</h4>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => switchToTaskManagement('audit')}
+                        style={{ background: 'none', border: 'none', fontSize: '0.72rem', color: '#64748B', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                      >
+                        View all
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {recentActivities.map((act) => (
+                        <div
+                          key={act.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '9px',
+                            padding: '7px 10px',
+                            borderRadius: '12px',
+                            background: '#F8FAFC'
+                          }}
+                        >
+                          <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#0284C7', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <CheckCircle2 style={{ width: '12px', height: '12px' }} />
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {act.action}
+                            </div>
+                            <div style={{ fontSize: '0.66rem', color: '#94A3B8' }}>{act.time}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>
