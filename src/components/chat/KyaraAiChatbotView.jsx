@@ -48,7 +48,9 @@ import {
 import ChatView from './ChatView';
 import KyaraHolographicModal from './KyaraHolographicModal';
 import KyaraDispatchModal from './KyaraDispatchModal';
+import DailyReportsModal from './DailyReportsModal';
 import KyaraInteractiveAvatar from './KyaraInteractiveAvatar';
+import KyaraLivingPresenceAvatar from './KyaraLivingPresenceAvatar';
 import KyaraHudNotification from './KyaraHudNotification';
 import PulseBotMessageRenderer from './PulseBotMessageRenderer';
 import Kyara3DEmbeddedViewport from '../avatar3d/Kyara3DEmbeddedViewport';
@@ -359,6 +361,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [mobileActiveTab, setMobileActiveTab] = useState('chat'); // 'chat' | 'avatar'
   const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
+  const [isDailyReportsModalOpen, setIsDailyReportsModalOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Mobile Native Back Gesture & Hardware Back Button Handling for Kyara
@@ -370,13 +373,19 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
         setIsMobileSidebarOpen(false);
         return;
       }
-      // 2. Close Clear Chat confirmation modal
+      // 2. Close Daily Reports Modal
+      if (isDailyReportsModalOpen) {
+        e.preventDefault();
+        setIsDailyReportsModalOpen(false);
+        return;
+      }
+      // 3. Close Clear Chat confirmation modal
       if (showClearConfirm) {
         e.preventDefault();
         setShowClearConfirm(false);
         return;
       }
-      // 3. Close 3D Stage / Avatar modal
+      // 4. Close 3D Stage / Avatar modal
       if (is3DStageOpen) {
         e.preventDefault();
         setIs3DStageOpen(false);
@@ -387,19 +396,19 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
         setLocalKyaraModal(false);
         return;
       }
-      // 4. Close Dispatch Modal
+      // 5. Close Dispatch Modal
       if (isDispatchModalOpen) {
         e.preventDefault();
         setIsDispatchModalOpen(false);
         return;
       }
-      // 5. If on another mobile tab, switch back to 'chat'
+      // 6. If on another mobile tab, switch back to 'chat'
       if (mobileActiveTab !== 'chat') {
         e.preventDefault();
         setMobileActiveTab('chat');
         return;
       }
-      // 6. If already on root chat, protect from leaving SPA / landing on 404
+      // 7. If already on root chat, protect from leaving SPA / landing on 404
       e.preventDefault();
     };
 
@@ -407,6 +416,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
     return () => window.removeEventListener('app:mobileback', handleMobileBack);
   }, [
     isMobileSidebarOpen,
+    isDailyReportsModalOpen,
     showClearConfirm,
     is3DStageOpen,
     localKyaraModal,
@@ -834,54 +844,58 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
             zIndex: 30
           }}
         >
-          {/* Left: Hamburger Drawer Button */}
-          <button
-            type="button"
-            onClick={() => setIsMobileSidebarOpen(true)}
-            style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
-              background: '#F1F5F9',
-              border: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#334155',
-              cursor: 'pointer'
-            }}
-            title="Open Menu"
-          >
-            <Menu style={{ width: '18px', height: '18px' }} />
-          </button>
-
-          {/* Center: Kyara AI Logo & Online Status */}
-          <div
-            onClick={() => setMobileActiveTab('chat')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              cursor: 'pointer'
-            }}
-          >
-            <img
-              src={KYARA_MODEL}
-              alt="Kyara AI"
+          {/* Left: Hamburger Drawer Button & Kyara AI Brand Grouped Together */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
               style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                objectFit: 'cover'
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
+                background: '#F1F5F9',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#334155',
+                cursor: 'pointer',
+                flexShrink: 0
               }}
-            />
-            <div>
-              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
-                KYARA AI
-              </div>
-              <div style={{ fontSize: '0.62rem', color: '#10B981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
-                <span>●</span>
-                <span>Active Assistant</span>
+              title="Open Menu"
+            >
+              <Menu style={{ width: '18px', height: '18px' }} />
+            </button>
+
+            {/* Kyara AI Logo & Online Status */}
+            <div
+              onClick={() => setMobileActiveTab('chat')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer'
+              }}
+            >
+              <img
+                src={KYARA_MODEL}
+                alt="Kyara AI"
+                style={{
+                  width: '32px',
+                  height: '36px',
+                  objectFit: 'contain',
+                  background: 'transparent',
+                  flexShrink: 0
+                }}
+              />
+              <div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0F172A', lineHeight: 1.1 }}>
+                  KYARA AI
+                </div>
+                <div style={{ fontSize: '0.62rem', color: '#10B981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                  <span>●</span>
+                  <span>Active Assistant</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1420,25 +1434,14 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               className="kyara-mobile-messages-scroll"
             >
               {displayedMessages.length === 0 ? (
-                <div style={{ textAlign: 'center', margin: 'auto 0', padding: '20px 10px' }}>
-                  <img
+                <div style={{ textAlign: 'center', margin: 'auto 0', padding: '10px 10px 4px 10px' }}>
+                  <KyaraLivingPresenceAvatar
                     src={KYARA_MODEL}
-                    alt="Kyara AI"
-                    style={{
-                      width: '82px',
-                      height: '82px',
-                      margin: '0 auto 8px',
-                      objectFit: 'contain',
-                      background: 'transparent',
-                      filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.12))'
-                    }}
+                    size={90}
+                    title="Kyara AI Assistant"
+                    subtitle="Main aapki factory ERP, lot status, stitching aur trims ki complete inquiry mein madad ke liye taiyar hoon."
+                    showBadge={true}
                   />
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: '0 0 6px' }}>
-                    Kyara AI Assistant
-                  </h3>
-                  <p style={{ fontSize: '0.8rem', color: '#64748B', maxWidth: '300px', margin: '0 auto 14px', lineHeight: 1.4 }}>
-                    Main aapki factory ERP, lot status, stitching aur trims ki complete inquiry mein madad ke liye taiyar hoon.
-                  </p>
                 </div>
               ) : (
                 displayedMessages.map((msg, idx) => {
@@ -1472,10 +1475,10 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             src={KYARA_MODEL}
                             alt="Kyara AI"
                             style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              objectFit: 'cover',
+                              width: '30px',
+                              height: '36px',
+                              objectFit: 'contain',
+                              background: 'transparent',
                               flexShrink: 0,
                               marginTop: '2px'
                             }}
@@ -1484,7 +1487,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
 
                         <div
                           style={{
-                            maxWidth: isUser ? '86%' : 'calc(100% - 32px)',
+                            maxWidth: isUser ? '86%' : 'calc(100% - 36px)',
                             flex: isUser ? 'initial' : 1,
                             minWidth: 0,
                             padding: isUser ? '8px 12px' : '10px 12px',
@@ -1600,12 +1603,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             ? '#FEF3C7'
                             : '#F1F5F9',
                     border: `1px solid ${aiQueryMode === 'production'
-                        ? '#86EFAC'
-                        : aiQueryMode === 'accessory'
-                          ? '#D8B4FE'
-                          : aiQueryMode === 'dispatch'
-                            ? '#FCD34D'
-                            : '#E2E8F0'
+                      ? '#86EFAC'
+                      : aiQueryMode === 'accessory'
+                        ? '#D8B4FE'
+                        : aiQueryMode === 'dispatch'
+                          ? '#FCD34D'
+                          : '#E2E8F0'
                       }`,
                     color:
                       aiQueryMode === 'production'
@@ -1974,6 +1977,47 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   >
                     <Sparkles style={{ width: '16px', height: '16px', color: '#00E5FF' }} />
                     <span>3D Kyara Assistant</span>
+                  </button>
+
+                  {/* Daily Reports (Morning Auto-Generated Briefings in Chat) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      setMobileActiveTab('chat');
+                      handleSendMessage('Show daily morning reports');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#0F172A',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <FileText style={{ width: '16px', height: '16px', color: '#0284C7' }} />
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flex: 1 }}>
+                      <span>Daily Reports</span>
+                      <span
+                        style={{
+                          fontSize: '0.62rem',
+                          background: '#E0F2FE',
+                          color: '#0369A1',
+                          padding: '1px 6px',
+                          borderRadius: '6px',
+                          fontWeight: 700
+                        }}
+                      >
+                        Morning
+                      </span>
+                    </div>
                   </button>
 
                   {/* Switch to Task Suite */}
@@ -2688,6 +2732,46 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               </div>
               <span style={{ fontSize: '0.62rem', background: '#00E5FF', color: '#0F172A', padding: '1px 6px', borderRadius: '99px', fontWeight: 800 }}>
                 FULL 3D
+              </span>
+            </button>
+
+            {/* Daily Reports (Morning Auto-Generated Briefings in Chat) */}
+            <button
+              type="button"
+              onClick={() => handleSendMessage('Show daily morning reports')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '9px 14px',
+                borderRadius: '99px',
+                background: 'transparent',
+                border: 'none',
+                color: '#64748B',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease'
+              }}
+              className="kyara-nav-link"
+              title="Daily Morning Automated Factory Reports"
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FileText style={{ width: '16px', height: '16px', color: '#0284C7' }} />
+                <span>Daily Reports</span>
+              </div>
+              <span
+                style={{
+                  fontSize: '0.62rem',
+                  background: '#E0F2FE',
+                  color: '#0369A1',
+                  padding: '1px 6px',
+                  borderRadius: '99px',
+                  fontWeight: 700
+                }}
+              >
+                Morning
               </span>
             </button>
 
@@ -3651,30 +3735,18 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         textAlign: 'center'
                       }}
                     >
-                      <img
+                      <KyaraLivingPresenceAvatar
                         src={KYARA_MODEL}
-                        alt="Kyara AI"
-                        style={{
-                          width: '92px',
-                          height: '92px',
-                          margin: '0 auto 12px',
-                          objectFit: 'contain',
-                          background: 'transparent',
-                          filter: 'drop-shadow(0 8px 20px rgba(0, 0, 0, 0.12))'
-                        }}
+                        size={110}
+                        title="Kyara AI Enterprise Copilot"
+                        subtitle="Direct real-time connection to verified enterprise records, garment production lots, cutting floor, and accessory inventory."
+                        showBadge={false}
                       />
-
-                      <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', margin: '0 0 6px 0' }}>
-                        Kyara AI Enterprise Copilot
-                      </h3>
-                      <p style={{ fontSize: '0.84rem', color: '#64748B', maxWidth: '440px', lineHeight: 1.5, margin: '0 0 16px 0' }}>
-                        Direct real-time connection to your MySQL database, garment production lots, cutting floor, and accessory stock.
-                      </p>
 
                       {/* Real Database Telemetry Badges */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '20px' }}>
                         <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '4px 11px', borderRadius: '99px', background: '#ECFDF5', color: '#059669', border: '1px solid #A7F3D0' }}>
-                          ● MySQL Database: {tasks.length} Live Tasks
+                          ● Live Operations: {tasks.length} Active Tasks
                         </span>
                         <span style={{
                           fontSize: '0.74rem',
@@ -3698,12 +3770,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#B45309'
                                   : '#0284C7',
                           border: `1px solid ${aiQueryMode === 'production'
-                              ? '#86EFAC'
-                              : aiQueryMode === 'accessory'
-                                ? '#D8B4FE'
-                                : aiQueryMode === 'dispatch'
-                                  ? '#FCD34D'
-                                  : '#BAE6FD'
+                            ? '#86EFAC'
+                            : aiQueryMode === 'accessory'
+                              ? '#D8B4FE'
+                              : aiQueryMode === 'dispatch'
+                                ? '#FCD34D'
+                                : '#BAE6FD'
                             }`
                         }}>
                           ● Active Module: {aiQueryMode === 'production' ? 'Production Floor' : aiQueryMode === 'accessory' ? 'Accessory Store' : aiQueryMode === 'dispatch' ? 'Dispatch & Godown' : 'All Factory Data'}
@@ -3730,12 +3802,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                               borderRadius: '14px',
                               background: '#FFFFFF',
                               border: `1px solid ${aiQueryMode === 'production'
-                                  ? '#BBF7D0'
-                                  : aiQueryMode === 'accessory'
-                                    ? '#E9D5FF'
-                                    : aiQueryMode === 'dispatch'
-                                      ? '#FDE68A'
-                                      : '#ECEEF2'
+                                ? '#BBF7D0'
+                                : aiQueryMode === 'accessory'
+                                  ? '#E9D5FF'
+                                  : aiQueryMode === 'dispatch'
+                                    ? '#FDE68A'
+                                    : '#ECEEF2'
                                 }`,
                               cursor: 'pointer',
                               display: 'flex',
@@ -3787,14 +3859,13 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       >
                         {!isUser && (
                           <img
-                            src={KYARA_AVATAR}
+                            src={KYARA_MODEL}
                             alt="Kyara AI"
                             style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '50%',
-                              objectFit: 'cover',
-                              objectPosition: 'center 10%',
+                              width: '34px',
+                              height: '40px',
+                              objectFit: 'contain',
+                              background: 'transparent',
                               flexShrink: 0,
                               marginTop: '2px'
                             }}
@@ -3877,14 +3948,13 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   {isAiTyping && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <img
-                        src={KYARA_AVATAR}
+                        src={KYARA_MODEL}
                         alt="Kyara AI"
                         style={{
-                          width: '32px',
-                          height: '32px',
-                          borderRadius: '8px',
-                          objectFit: 'cover',
-                          objectPosition: 'center 10%',
+                          width: '34px',
+                          height: '40px',
+                          objectFit: 'contain',
+                          background: 'transparent',
                           flexShrink: 0
                         }}
                       />
@@ -3970,12 +4040,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#B45309'
                                   : '#0284C7',
                           border: `1px solid ${aiQueryMode === 'production'
-                              ? '#A7F3D0'
-                              : aiQueryMode === 'accessory'
-                                ? '#DDD6FE'
-                                : aiQueryMode === 'dispatch'
-                                  ? '#FCD34D'
-                                  : '#BAE6FD'
+                            ? '#A7F3D0'
+                            : aiQueryMode === 'accessory'
+                              ? '#DDD6FE'
+                              : aiQueryMode === 'dispatch'
+                                ? '#FCD34D'
+                                : '#BAE6FD'
                             }`
                         }}
                       >
@@ -4088,12 +4158,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#FEF3C7'
                                   : '#FFFFFF',
                           border: `1px solid ${aiQueryMode === 'production'
-                              ? '#86EFAC'
-                              : aiQueryMode === 'accessory'
-                                ? '#D8B4FE'
-                                : aiQueryMode === 'dispatch'
-                                  ? '#FCD34D'
-                                  : '#E2E8F0'
+                            ? '#86EFAC'
+                            : aiQueryMode === 'accessory'
+                              ? '#D8B4FE'
+                              : aiQueryMode === 'dispatch'
+                                ? '#FCD34D'
+                                : '#E2E8F0'
                             }`,
                           fontSize: '0.78rem',
                           fontWeight: 700,

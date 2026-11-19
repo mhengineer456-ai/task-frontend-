@@ -17,6 +17,7 @@ import {
 import AiMarkdownRenderer from './AiMarkdownRenderer';
 import AiResponseActions from './AiResponseActions';
 import AiFollowupChips from './AiFollowupChips';
+import DailyReportsChatCard from './DailyReportsChatCard';
 
 /**
  * PulseBotMessageRenderer - Enterprise Modern AI Assistant Presentation Engine
@@ -60,11 +61,18 @@ export default function PulseBotMessageRenderer({
       .replace(/^(\d+)\.\s+\*\*Lot\s+(\d+)\*\*/gm, '$1. Lot $2');
   }, [text]);
 
+  const isDailyReports = useMemo(() => {
+    if (!text || typeof text !== 'string') return false;
+    return text.includes('[DAILY_MORNING_REPORTS]') ||
+      (text.toLowerCase().includes('daily morning reports') && text.toLowerCase().includes('briefing'));
+  }, [text]);
+
   // Parse text to identify if this is a specialized factory multi-lot pipeline
   const parsedData = useMemo(() => {
     if (!normalizedText) return { isFactoryLotReport: false, intro: '', kpis: null, lots: [], outro: '', fullText: '' };
 
-    const lines = normalizedText.split('\n');
+    const textToClean = normalizedText.replace(/\[DAILY_MORNING_REPORTS\]/g, '').trim();
+    const lines = textToClean.split('\n');
     const introLines = [];
     const kpiItems = [];
     const lotItems = [];
@@ -93,7 +101,7 @@ export default function PulseBotMessageRenderer({
         kpis: null,
         lots: [],
         outro: '',
-        fullText: normalizedText
+        fullText: textToClean
       };
     }
 
@@ -192,7 +200,7 @@ export default function PulseBotMessageRenderer({
       kpis: kpiItems.length >= 2 ? kpiItems : null,
       lots: lotItems,
       outro: outroLines.join('\n').trim(),
-      fullText: normalizedText
+      fullText: textToClean
     };
   }, [normalizedText]);
 
@@ -218,22 +226,34 @@ export default function PulseBotMessageRenderer({
   }, [parsedData.lots, normalizedText]);
 
   const pdfDownloadHref = useMemo(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('taskpulse_auth_token') : null;
+    const withToken = (u) => {
+      if (!u || !token || u.includes('token=')) return u;
+      return `${u}${u.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+    };
+
     if (pdfInfo?.downloadUrl) {
       let url = pdfInfo.downloadUrl;
       if (url.includes('localhost:5000')) {
         url = url.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^https?:\/\/localhost:5000/i, BASE_URL);
       }
-      if (url.startsWith('http')) return url;
+      if (url.startsWith('http')) return withToken(url);
       const cleanPath = url.replace(/^\/api\/?/i, '');
-      return `${BASE_URL}/${cleanPath}`;
+      return withToken(`${BASE_URL}/${cleanPath}`);
     }
     if (isBarcodePipeline) {
-      return `${BASE_URL}/chat/pdf/cut-lots-barcode-pending`;
+      return withToken(`${BASE_URL}/chat/pdf/cut-lots-barcode-pending`);
     }
-    return `${BASE_URL}/chat/pdf/uncut-lots-pending`;
+    return withToken(`${BASE_URL}/chat/pdf/uncut-lots-pending`);
   }, [pdfInfo, isBarcodePipeline]);
 
   const excelDownloadHref = useMemo(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('taskpulse_auth_token') : null;
+    const withToken = (u) => {
+      if (!u || !token || u.includes('token=')) return u;
+      return `${u}${u.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+    };
+
     let rawUrl = pdfInfo?.excelUrl;
     if (!rawUrl && pdfInfo?.downloadUrl) {
       if (pdfInfo.downloadUrl.includes('/chat/pdf/packed-') || pdfInfo.downloadUrl.includes('/chat/pdf/dispatch-summary')) {
@@ -247,9 +267,9 @@ export default function PulseBotMessageRenderer({
     if (url.includes('localhost:5000')) {
       url = url.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^https?:\/\/localhost:5000/i, BASE_URL);
     }
-    if (url.startsWith('http')) return url;
+    if (url.startsWith('http')) return withToken(url);
     const cleanPath = url.replace(/^\/api\/?/i, '');
-    return `${BASE_URL}/${cleanPath}`;
+    return withToken(`${BASE_URL}/${cleanPath}`);
   }, [pdfInfo]);
 
   const handleCopyLot = (lotObj) => {
@@ -583,6 +603,11 @@ export default function PulseBotMessageRenderer({
         <div className="pulsebot-markdown-body">
           <AiMarkdownRenderer text={parsedData.fullText} isStreaming={isStreaming} />
         </div>
+      )}
+
+      {/* Daily Morning Reports Card (rendered directly inside the chat stream) */}
+      {isDailyReports && (
+        <DailyReportsChatCard />
       )}
 
       {/* PDF Attachment Download Card (if attached to this response) */}

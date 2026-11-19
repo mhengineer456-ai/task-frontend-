@@ -1,0 +1,82 @@
+{
+  "name": "TaskPulse Enterprise ERP - Garment Operations & AI Suite",
+  "short_name": "TaskPulse ERP",
+  "description": "Enterprise Garment Manufacturing ERP, Live Cutting Floor Tracking, Stitching Supervisors, Accessory Inventory, and Outward Dispatch Operations Suite.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0B132B",
+  "theme_color": "#0284C7",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": [
+    "business",
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Kyara AI Assistant",
+      "short_name": "Kyara AI",
+      "description": "Direct inquiry for factory lots, cutting floor, stitching, and dispatch status",
+      "url": "/?tab=ai",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Production Floor",
+      "short_name": "Production",
+      "description": "Live cutting lot queue and karigar stitching journeys",
+      "url": "/?mode=production",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Dispatch & Outward Bills",
+      "short_name": "Dispatch",
+      "description": "Finished goods outward manifests and billing summaries",
+      "url": "/?mode=dispatch",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

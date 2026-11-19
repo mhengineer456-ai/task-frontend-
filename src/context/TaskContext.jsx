@@ -385,7 +385,44 @@ export const TaskProvider = ({ children }) => {
     }
   }, [activeUser?.role, activeView]);
 
-  const [isAuthenticated, setIsAuthenticated] = useState(() => safeGetLocalStorage('taskpulse_is_authenticated', false));
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const token = localStorage.getItem('taskpulse_auth_token');
+    return Boolean(token && safeGetLocalStorage('taskpulse_is_authenticated', false));
+  });
+
+  // Verify active JWT session with backend on initial boot
+  useEffect(() => {
+    const verifySessionOnBoot = async () => {
+      const token = authService.getToken();
+      if (!token) {
+        setIsAuthenticated(false);
+        safeSetLocalStorage('taskpulse_is_authenticated', false);
+        return;
+      }
+      try {
+        const res = await authService.getMe();
+        if (res && res.success && res.user) {
+          setActiveUserId(res.user.id);
+          setIsAuthenticated(true);
+          safeSetLocalStorage('taskpulse_active_user_id', res.user.id);
+          safeSetLocalStorage('taskpulse_is_authenticated', true);
+          setUsers(prev => {
+            const exists = prev.some(u => u.id === res.user.id);
+            return exists ? prev.map(u => u.id === res.user.id ? res.user : u) : [res.user, ...prev];
+          });
+        } else {
+          logout();
+        }
+      } catch (err) {
+        console.warn('Session verification notice:', err.message);
+        if (err.message && (err.message.includes('401') || err.message.includes('403') || err.message.includes('404'))) {
+          logout();
+        }
+      }
+    };
+    verifySessionOnBoot();
+  }, []);
   const [pendingUsers, setPendingUsers] = useState(() => safeGetLocalStorage('taskpulse_pending_users', []));
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
@@ -1869,6 +1906,9 @@ export const TaskProvider = ({ children }) => {
 
         // Only switch session if no user was currently logged in
         if (!isAuthenticated) {
+          if (res.token) {
+            authService.setToken(res.token);
+          }
           setActiveUserId(newUser.id);
           setIsAuthenticated(true);
           safeSetLocalStorage('taskpulse_active_user_id', newUser.id);
@@ -2311,11 +2351,14 @@ export const TaskProvider = ({ children }) => {
   };
 
 
-  const login = async (email, password, quickUserId = null) => {
+  const login = async (email, password) => {
     try {
-      const res = await authService.login(email, password, quickUserId);
+      const res = await authService.login(email, password);
       if (res && res.success && res.user) {
         const targetUser = res.user;
+        if (res.token) {
+          authService.setToken(res.token);
+        }
         setActiveUserId(targetUser.id);
         setIsAuthenticated(true);
         safeSetLocalStorage('taskpulse_active_user_id', targetUser.id);
@@ -2357,6 +2400,7 @@ export const TaskProvider = ({ children }) => {
     if (activeUser?.name) {
       addAuditLog('USER_LOGOUT', `User ${activeUser.name} logged out.`);
     }
+    authService.removeToken();
     setIsAuthenticated(false);
     setActiveUserId('');
     safeSetLocalStorage('taskpulse_is_authenticated', false);

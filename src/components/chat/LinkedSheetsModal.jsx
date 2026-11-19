@@ -1006,7 +1006,7 @@ export default function LinkedSheetsModal({ onClose }) {
                 onClick={() => setPreviewSheet(null)}
                 style={{
                   background: '#f1f5f9',
-                  border: 'none', 
+                  border: 'none',
                   borderRadius: '50%',
                   width: '32px',
                   height: '32px',

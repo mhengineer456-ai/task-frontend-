@@ -12,14 +12,35 @@ normalizedUrl = normalizedUrl.replace(/\/api\/?$/i, '');
 export const SERVER_URL = normalizedUrl;
 export const BASE_URL = `${SERVER_URL}/api`;
 
+const getAuthHeaders = () => {
+  const headers = { 'Content-Type': 'application/json' };
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('taskpulse_auth_token');
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+  }
+  return headers;
+};
+
 export const apiClient = {
   async get(endpoint) {
     try {
-      const response = await fetch(`${BASE_URL}${endpoint}`);
-      if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+      const response = await fetch(`${BASE_URL}${endpoint}`, {
+        method: 'GET',
+        headers: getAuthHeaders()
+      });
+      if (response.status === 401 && typeof window !== 'undefined' && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/me')) {
+        console.warn('Session expired or unauthorized request. Redirecting to login.');
+      }
+      if (!response.ok) {
+        const errorJson = await response.json().catch(() => null);
+        if (errorJson) return errorJson;
+        throw new Error(`HTTP Error ${response.status}`);
+      }
       return await response.json();
     } catch (error) {
-      console.warn(`API GET ${endpoint} fallback:`, error);
+      console.warn(`API GET ${endpoint} notice:`, error.message);
       throw error;
     }
   },
@@ -28,7 +49,7 @@ export const apiClient = {
     try {
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(body)
       });
       if (!response.ok) {
@@ -38,7 +59,7 @@ export const apiClient = {
       }
       return await response.json();
     } catch (error) {
-      console.warn(`API POST ${endpoint} fallback:`, error);
+      console.warn(`API POST ${endpoint} notice:`, error.message);
       throw error;
     }
   },
@@ -47,13 +68,17 @@ export const apiClient = {
     try {
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(body)
       });
-      if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+      if (!response.ok) {
+        const errorJson = await response.json().catch(() => null);
+        if (errorJson) return errorJson;
+        throw new Error(`HTTP Error ${response.status}`);
+      }
       return await response.json();
     } catch (error) {
-      console.warn(`API PUT ${endpoint} fallback:`, error);
+      console.warn(`API PUT ${endpoint} notice:`, error.message);
       throw error;
     }
   },
@@ -62,13 +87,17 @@ export const apiClient = {
     try {
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(body)
       });
-      if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+      if (!response.ok) {
+        const errorJson = await response.json().catch(() => null);
+        if (errorJson) return errorJson;
+        throw new Error(`HTTP Error ${response.status}`);
+      }
       return await response.json();
     } catch (error) {
-      console.warn(`API PATCH ${endpoint} fallback:`, error);
+      console.warn(`API PATCH ${endpoint} notice:`, error.message);
       throw error;
     }
   },
@@ -76,14 +105,18 @@ export const apiClient = {
   async delete(endpoint) {
     try {
       const response = await fetch(`${BASE_URL}${endpoint}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getAuthHeaders()
       });
-      if (!response.ok) throw new Error(`HTTP Error ${response.status}`);
+      if (!response.ok) {
+        const errorJson = await response.json().catch(() => null);
+        if (errorJson) return errorJson;
+        throw new Error(`HTTP Error ${response.status}`);
+      }
       return await response.json();
     } catch (error) {
-      console.warn(`API DELETE ${endpoint} fallback:`, error);
+      console.warn(`API DELETE ${endpoint} notice:`, error.message);
       throw error;
     }
   }
 };
-
