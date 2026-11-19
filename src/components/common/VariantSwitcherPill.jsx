@@ -9,8 +9,13 @@ export default function VariantSwitcherPill({ size = 'md', showLauncher = true, 
     switchToTaskManagement,
     setIsVariantModalOpen,
     tasks = [],
-    activeUser
+    activeUser,
+    isMDLevel
   } = useTaskContext();
+
+  if (!isMDLevel) {
+    return null;
+  }
 
   const isChatbot = appVariant === 'ai_chatbot';
   const isTaskMgmt = appVariant === 'task_management';

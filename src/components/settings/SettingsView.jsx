@@ -128,6 +128,7 @@ export default function SettingsView() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               type="button"
+              className={`settings-tab-btn ${isActive ? 'active' : ''}`}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -166,7 +167,10 @@ export default function SettingsView() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
               {/* Option 1: Light Mode */}
               <div
-                onClick={() => setTheme('light')}
+                onClick={() => {
+                  setTheme('light');
+                  handleSavePreferences();
+                }}
                 style={{
                   border: theme === 'light' ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
                   borderRadius: '16px',
@@ -197,13 +201,16 @@ export default function SettingsView() {
                     <Sun style={{ width: '18px', height: '18px', color: '#FF9500' }} />
                     <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>Light Mode</span>
                   </div>
-                  <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: theme === 'light' ? '5px solid var(--brand-primary)' : '2px solid var(--border-color)', background: '#FFFFFF' }} />
+                  <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: theme === 'light' ? '5px solid var(--brand-primary)' : '2px solid var(--border-color)', background: theme === 'light' ? 'var(--brand-primary)' : 'transparent', transition: 'all 0.15s ease' }} />
                 </div>
               </div>
 
               {/* Option 2: Dark Mode */}
               <div
-                onClick={() => setTheme('dark')}
+                onClick={() => {
+                  setTheme('dark');
+                  handleSavePreferences();
+                }}
                 style={{
                   border: theme === 'dark' ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
                   borderRadius: '16px',
@@ -234,13 +241,16 @@ export default function SettingsView() {
                     <Moon style={{ width: '18px', height: '18px', color: '#0A84FF' }} />
                     <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>Dark Mode</span>
                   </div>
-                  <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: theme === 'dark' ? '5px solid var(--brand-primary)' : '2px solid var(--border-color)', background: '#FFFFFF' }} />
+                  <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: theme === 'dark' ? '5px solid var(--brand-primary)' : '2px solid var(--border-color)', background: theme === 'dark' ? 'var(--brand-primary)' : 'transparent', transition: 'all 0.15s ease' }} />
                 </div>
               </div>
 
               {/* Option 3: System Default */}
               <div
-                onClick={() => setTheme('system')}
+                onClick={() => {
+                  setTheme('system');
+                  handleSavePreferences();
+                }}
                 style={{
                   border: theme === 'system' ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
                   borderRadius: '16px',
@@ -274,7 +284,7 @@ export default function SettingsView() {
                       <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Currently: {effectiveTheme}</span>
                     </div>
                   </div>
-                  <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: theme === 'system' ? '5px solid var(--brand-primary)' : '2px solid var(--border-color)', background: '#FFFFFF' }} />
+                  <div style={{ width: '18px', height: '18px', borderRadius: '50%', border: theme === 'system' ? '5px solid var(--brand-primary)' : '2px solid var(--border-color)', background: theme === 'system' ? 'var(--brand-primary)' : 'transparent', transition: 'all 0.15s ease' }} />
                 </div>
               </div>
             </div>
@@ -297,6 +307,7 @@ export default function SettingsView() {
                     key={acc.id}
                     onClick={() => setAccentTheme(acc.id)}
                     type="button"
+                    className={`accent-tint-btn ${isSelected ? 'active' : ''}`}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',

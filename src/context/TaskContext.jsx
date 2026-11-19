@@ -98,6 +98,18 @@ export const TaskProvider = ({ children }) => {
     department: 'General'
   });
 
+  // Executive Role Determination: Only MD Level personnel are authorized to view or use Kyara AI
+  const isMDLevel = Boolean(
+    activeUser && (
+      String(activeUser.role || '').toUpperCase() === 'MD' ||
+      String(activeUser.role || '').toUpperCase() === 'ADMIN' ||
+      String(activeUser.role || '').toUpperCase() === 'ADMIN / MD' ||
+      String(activeUser.role || '').toUpperCase().includes('MANAGING DIRECTOR') ||
+      String(activeUser.role || '').toUpperCase().includes('DIRECTOR') ||
+      Boolean(activeUser.isMD)
+    )
+  );
+
   const [theme, setThemeState] = useState(() => {
     try {
       const saved = localStorage.getItem('taskpulse_theme');
@@ -141,15 +153,30 @@ export const TaskProvider = ({ children }) => {
     const isDark = effectiveTheme === 'dark';
     if (isDark) {
       document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
       document.documentElement.setAttribute('data-theme', 'dark');
+      if (document.body) {
+        document.body.classList.add('dark');
+        document.body.classList.remove('light');
+        document.body.setAttribute('data-theme', 'dark');
+      }
     } else {
       document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
       document.documentElement.setAttribute('data-theme', 'light');
+      if (document.body) {
+        document.body.classList.remove('dark');
+        document.body.classList.add('light');
+        document.body.setAttribute('data-theme', 'light');
+      }
     }
   }, [theme, effectiveTheme]);
 
   // Software Variants: 'task_management' | 'ai_chatbot' | 'desktop_assistant'
   const [appVariant, setAppVariantState] = useState(() => {
+    if (!isMDLevel) {
+      return 'task_management';
+    }
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.toLowerCase();
       if (hash.includes('assistant') || hash.includes('desktop') || hash.includes('digital_human') || window?.electronAPI?.isElectron) {
@@ -175,6 +202,13 @@ export const TaskProvider = ({ children }) => {
   const [isVariantModalOpen, setIsVariantModalOpen] = useState(false);
 
   const [activeView, setActiveViewState] = useState(() => {
+    if (!isMDLevel) {
+      const savedMode = safeGetLocalStorage('taskpulse_panel_mode', 'admin');
+      if (savedMode === 'manager') return 'managerPanel';
+      if (savedMode === 'ea') return 'eaPanel';
+      if (savedMode === 'employee') return 'employeePanel';
+      return 'dashboard';
+    }
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.toLowerCase();
       if (hash.includes('assistant') || hash.includes('desktop') || hash.includes('digital_human') || window?.electronAPI?.isElectron) {
@@ -197,6 +231,14 @@ export const TaskProvider = ({ children }) => {
   const setActiveView = (viewOrUpdater) => {
     setActiveViewState(prev => {
       const nextView = typeof viewOrUpdater === 'function' ? viewOrUpdater(prev) : viewOrUpdater;
+      if ((nextView === 'assistant' || nextView === 'chat') && !isMDLevel) {
+        const fallback = panelMode === 'manager' ? 'managerPanel' :
+          panelMode === 'ea' ? 'eaPanel' :
+          panelMode === 'employee' ? 'employeePanel' : 'dashboard';
+        setAppVariantState('task_management');
+        safeSetLocalStorage('taskpulse_app_variant', 'task_management');
+        return fallback;
+      }
       if (nextView === 'assistant') {
         setAppVariantState('desktop_assistant');
         safeSetLocalStorage('taskpulse_app_variant', 'desktop_assistant');
@@ -213,6 +255,10 @@ export const TaskProvider = ({ children }) => {
   };
 
   const switchToDesktopAssistant = () => {
+    if (!isMDLevel) {
+      console.warn('[KYARA ACCESS RESTRICTED] Kyara Desktop Assistant is reserved exclusively for MD level executives.');
+      return;
+    }
     setAppVariantState('desktop_assistant');
     safeSetLocalStorage('taskpulse_app_variant', 'desktop_assistant');
     setActiveViewState('assistant');
@@ -222,6 +268,10 @@ export const TaskProvider = ({ children }) => {
   };
 
   const switchToChatbot = () => {
+    if (!isMDLevel) {
+      console.warn('[KYARA ACCESS RESTRICTED] Kyara AI is reserved exclusively for MD level executives.');
+      return;
+    }
     setAppVariantState('ai_chatbot');
     safeSetLocalStorage('taskpulse_app_variant', 'ai_chatbot');
     setActiveViewState('chat');
@@ -233,7 +283,7 @@ export const TaskProvider = ({ children }) => {
   const switchToTaskManagement = (targetView) => {
     setAppVariantState('task_management');
     safeSetLocalStorage('taskpulse_app_variant', 'task_management');
-    const dest = targetView || (lastTaskView && lastTaskView !== 'chat' ? lastTaskView : (
+    const dest = targetView || (lastTaskView && lastTaskView !== 'chat' && lastTaskView !== 'assistant' ? lastTaskView : (
       panelMode === 'manager' ? 'managerPanel' :
       panelMode === 'ea' ? 'eaPanel' :
       panelMode === 'employee' ? 'employeePanel' : 'dashboard'
@@ -243,6 +293,15 @@ export const TaskProvider = ({ children }) => {
       window.location.hash = `#${dest}`;
     }
   };
+
+  // Security Gate: Ensure non-MD personnel are strictly kept away from Kyara AI variants and views
+  useEffect(() => {
+    if (!isMDLevel) {
+      if (appVariant === 'ai_chatbot' || appVariant === 'desktop_assistant' || activeView === 'chat' || activeView === 'assistant') {
+        switchToTaskManagement();
+      }
+    }
+  }, [isMDLevel, appVariant, activeView]);
 
   const setAppVariant = (variant, targetView) => {
     if (variant === 'desktop_assistant') {
@@ -1257,12 +1316,25 @@ export const TaskProvider = ({ children }) => {
 
   useEffect(() => {
     safeSetLocalStorage('taskpulse_theme', theme);
-    if (effectiveTheme === 'dark') {
+    const isDark = effectiveTheme === 'dark';
+    if (isDark) {
       document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
       document.documentElement.setAttribute('data-theme', 'dark');
+      if (document.body) {
+        document.body.classList.add('dark');
+        document.body.classList.remove('light');
+        document.body.setAttribute('data-theme', 'dark');
+      }
     } else {
       document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
       document.documentElement.setAttribute('data-theme', 'light');
+      if (document.body) {
+        document.body.classList.remove('dark');
+        document.body.classList.add('light');
+        document.body.setAttribute('data-theme', 'light');
+      }
     }
   }, [theme, effectiveTheme]);
 
@@ -2351,9 +2423,9 @@ export const TaskProvider = ({ children }) => {
   };
 
 
-  const login = async (email, password) => {
+  const login = async (email, password, securityKey) => {
     try {
-      const res = await authService.login(email, password);
+      const res = await authService.login(email, password, securityKey);
       if (res && res.success && res.user) {
         const targetUser = res.user;
         if (res.token) {
@@ -2391,7 +2463,63 @@ export const TaskProvider = ({ children }) => {
       return { success: false, error: res?.error || 'Invalid credentials' };
     } catch (err) {
       console.warn('Login request error:', err);
-      const msg = err.response?.data?.error || err.message || 'Login failed. Please check your email and password.';
+      const msg = err.response?.data?.error || err.message || 'Login failed. Please check your credentials.';
+      return { success: false, error: msg };
+    }
+  };
+
+  const loginWithOtp = async (email, otp, securityKey) => {
+    try {
+      const res = await authService.loginWithOtp({ email, otp, securityKey });
+      if (res && res.success && res.user) {
+        const targetUser = res.user;
+        if (res.token) {
+          authService.setToken(res.token);
+        }
+        setActiveUserId(targetUser.id);
+        setIsAuthenticated(true);
+        safeSetLocalStorage('taskpulse_active_user_id', targetUser.id);
+        safeSetLocalStorage('taskpulse_is_authenticated', true);
+
+        setUsers(prev => {
+          const exists = prev.some(u => u.id === targetUser.id);
+          return exists ? prev.map(u => u.id === targetUser.id ? targetUser : u) : [targetUser, ...prev];
+        });
+
+        if (targetUser.role === 'Admin' || targetUser.role === 'MD') {
+          setPanelMode('admin');
+          setActiveView('dashboard');
+        } else if (targetUser.role === 'EA') {
+          setPanelMode('ea');
+          setActiveView('eaPanel');
+        } else if (targetUser.role === 'Manager') {
+          setPanelMode('manager');
+          setActiveView('managerPanel');
+        } else {
+          setPanelMode('employee');
+          setActiveView('employeePanel');
+        }
+
+        addAuditLog('USER_OTP_LOGIN', `User ${targetUser.name} (${targetUser.role}) logged in via OTP.`);
+        sendNotification('Session Started', `Welcome back, ${targetUser.name}!`, 'info');
+
+        return { success: true, user: targetUser };
+      }
+      return { success: false, error: res?.error || 'OTP authentication failed' };
+    } catch (err) {
+      console.warn('OTP Login request error:', err);
+      const msg = err.response?.data?.error || err.message || 'OTP authentication failed.';
+      return { success: false, error: msg };
+    }
+  };
+
+  const sendAuthOtp = async (email, purpose = 'login', securityKey) => {
+    try {
+      const res = await authService.sendOtp({ email, purpose, securityKey });
+      return res;
+    } catch (err) {
+      console.warn('Send OTP request error:', err);
+      const msg = err.response?.data?.error || err.message || 'Failed to send OTP.';
       return { success: false, error: msg };
     }
   };
@@ -3129,6 +3257,7 @@ export const TaskProvider = ({ children }) => {
         customFields,
         activeUser,
         currentUser: activeUser,
+        isMDLevel,
         activeUserId,
         setActiveUserId,
         updateUserKraAndKpi,
@@ -3157,6 +3286,8 @@ export const TaskProvider = ({ children }) => {
         isAuthenticated,
         setIsAuthenticated,
         login,
+        loginWithOtp,
+        sendAuthOtp,
         logout,
         pendingUsers,
         isRegisterModalOpen,

@@ -22,7 +22,9 @@ import {
   Zap,
   CheckSquare,
   Layers,
-  ChevronDown
+  ChevronDown,
+  User,
+  Target
 } from 'lucide-react';
 import QuickFollowupModal from './QuickFollowupModal';
 
@@ -233,10 +235,10 @@ export default function TaskListView() {
             <button
               onClick={() => setShowNotificationBanner(false)}
               className="btn-icon"
-              style={{ padding: '0.2rem', fontSize: '0.7rem' }}
+              style={{ padding: '0.2rem', display: 'flex', alignItems: 'center' }}
               title="Dismiss banner"
             >
-              ✕
+              <X style={{ width: '12px', height: '12px' }} />
             </button>
           </div>
 
@@ -259,8 +261,8 @@ export default function TaskListView() {
                   flexShrink: 0
                 }}
               >
-                <span style={{ fontSize: '0.8rem' }}>
-                  {n.type === 'assignment' ? '📋' : n.type === 'status' ? '📊' : '💬'}
+                <span style={{ display: 'flex', alignItems: 'center', color: 'var(--brand-primary)' }}>
+                  {n.type === 'assignment' ? <CheckSquare style={{ width: '13px', height: '13px' }} /> : n.type === 'status' ? <TrendingUp style={{ width: '13px', height: '13px' }} /> : <MessageSquare style={{ width: '13px', height: '13px' }} />}
                 </span>
                 <div>
                   <strong style={{ color: 'var(--text-primary)' }}>{n.title}:</strong>{' '}
@@ -429,38 +431,56 @@ export default function TaskListView() {
         <button
           className={`filter-pill ${quickFilter === 'my-tasks' ? 'active' : ''}`}
           onClick={() => setQuickFilter('my-tasks')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
         >
-          👤 Assigned to Me <span className="pill-count">{tasks.filter(t => t.assigneeId === activeUser?.id).length}</span>
+          <User style={{ width: '12px', height: '12px' }} />
+          <span>Assigned to Me</span>
+          <span className="pill-count">{tasks.filter(t => t.assigneeId === activeUser?.id).length}</span>
         </button>
         <button
           className={`filter-pill ${quickFilter === 'pinned' ? 'active' : ''}`}
           onClick={() => setQuickFilter('pinned')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
         >
-          ⭐ Pinned Tasks <span className="pill-count">{kpiStats.pinned}</span>
+          <Star style={{ width: '12px', height: '12px' }} />
+          <span>Pinned Tasks</span>
+          <span className="pill-count">{kpiStats.pinned}</span>
         </button>
         <button
           className={`filter-pill ${quickFilter === 'in-progress' ? 'active' : ''}`}
           onClick={() => setQuickFilter('in-progress')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
         >
-          ⚡ In Progress <span className="pill-count">{kpiStats.inProgress}</span>
+          <Zap style={{ width: '12px', height: '12px' }} />
+          <span>In Progress</span>
+          <span className="pill-count">{kpiStats.inProgress}</span>
         </button>
         <button
           className={`filter-pill ${quickFilter === 'urgent' ? 'active' : ''}`}
           onClick={() => setQuickFilter('urgent')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
         >
-          🔥 High & Urgent <span className="pill-count">{kpiStats.urgent}</span>
+          <Flame style={{ width: '12px', height: '12px' }} />
+          <span>High & Urgent</span>
+          <span className="pill-count">{kpiStats.urgent}</span>
         </button>
         <button
           className={`filter-pill ${quickFilter === 'overdue' ? 'active' : ''}`}
           onClick={() => setQuickFilter('overdue')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
         >
-          ⚠️ Overdue <span className="pill-count">{kpiStats.overdue}</span>
+          <AlertTriangle style={{ width: '12px', height: '12px' }} />
+          <span>Overdue</span>
+          <span className="pill-count">{kpiStats.overdue}</span>
         </button>
         <button
           className={`filter-pill ${quickFilter === 'completed' ? 'active' : ''}`}
           onClick={() => setQuickFilter('completed')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
         >
-          ✅ Completed <span className="pill-count">{kpiStats.completed}</span>
+          <CheckCircle2 style={{ width: '12px', height: '12px' }} />
+          <span>Completed</span>
+          <span className="pill-count">{kpiStats.completed}</span>
         </button>
         {quickFilter !== 'all' && (
           <button
@@ -548,7 +568,9 @@ export default function TaskListView() {
                   onChange={handleSelectAll}
                 />
               </th>
-              <th style={{ width: '36px', textAlign: 'center' }} title="Pin task to top">⭐</th>
+              <th style={{ width: '36px', textAlign: 'center' }} title="Pin task to top">
+                <Star style={{ width: '13px', height: '13px', display: 'inline', color: '#f59e0b' }} />
+              </th>
               <th style={{ cursor: 'pointer', width: '90px' }} onClick={() => handleSort('id')}>
                 Task ID <ArrowUpDown style={{ width: '11px', height: '11px', display: 'inline' }} />
               </th>
@@ -671,7 +693,7 @@ export default function TaskListView() {
                         
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                            {t.department} • {t.category}
+                            {t.department} | {t.category}
                           </span>
                           
                           {/* Checklist / Subtask Progress Pill */}
@@ -689,10 +711,11 @@ export default function TaskListView() {
                           {progressVal === 0 && t.reasonNotStarted && (
                             <span
                               className="badge"
-                              style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#ca8a04', fontSize: '0.65rem' }}
+                              style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#ca8a04', fontSize: '0.65rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                               title={`Reason not started: ${t.reasonNotStarted}`}
                             >
-                              ⚠️ Not Started: {t.delayCategory || t.reasonNotStarted.slice(0, 24)}
+                              <AlertTriangle style={{ width: '10px', height: '10px' }} />
+                              <span>Not Started: {t.delayCategory || t.reasonNotStarted.slice(0, 24)}</span>
                             </span>
                           )}
                         </div>
@@ -722,7 +745,7 @@ export default function TaskListView() {
                         type="button"
                         onClick={(e) => handleCyclePriority(e, t)}
                         className={`priority-chip-toggle ${getPriorityClass(t.priority)}`}
-                        title="Click to cycle priority: Low → Normal → High → Urgent → Critical"
+                        title="Click to cycle priority: Low -> Normal -> High -> Urgent -> Critical"
                       >
                         {t.priority === 'Critical' && <Flame style={{ width: '12px', height: '12px' }} />}
                         {t.priority === 'Urgent' && <AlertTriangle style={{ width: '12px', height: '12px' }} />}
@@ -769,8 +792,9 @@ export default function TaskListView() {
                     {/* Follow-ups Column */}
                     <td style={{ textAlign: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
-                        <span className="badge badge-brand" style={{ fontSize: '0.68rem' }}>
-                          💬 {followups.length}
+                        <span className="badge badge-brand" style={{ fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                          <MessageSquare style={{ width: '10px', height: '10px' }} />
+                          <span>{followups.length}</span>
                         </span>
                         <button
                           onClick={() => setQuickFollowupTaskId(t.id)}
@@ -790,7 +814,8 @@ export default function TaskListView() {
                       </div>
                       {t.expectedDate && (
                         <div style={{ fontSize: '0.68rem', color: '#0284c7', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.2rem', marginTop: '2px' }} title="Expected Date of Completion">
-                          🎯 {formatDate(t.expectedDate)}
+                          <Target style={{ width: '10px', height: '10px' }} />
+                          <span>{formatDate(t.expectedDate)}</span>
                         </div>
                       )}
                     </td>

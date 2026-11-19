@@ -50,7 +50,8 @@ export default function MobileBottomNav() {
     appVariant,
     switchToChatbot,
     switchToTaskManagement,
-    setIsVariantModalOpen
+    setIsVariantModalOpen,
+    isMDLevel
   } = useTaskContext();
 
   const [isMoreSheetOpen, setIsMoreSheetOpen] = useState(false);
@@ -147,17 +148,53 @@ export default function MobileBottomNav() {
               {activeView === 'chat' && <span className="mobile-nav-active-dot" style={{ background: '#7c3aed' }} />}
             </button>
 
-            {/* Chatbot Variant: Tab 3 - Kyara AI */}
+            {/* Chatbot Variant: Tab 3 - Kyara AI Hero Centerpiece */}
             <button
               onClick={() => handleNavClick('chat')}
-              className={`mobile-nav-item ${activeView === 'chat' ? 'active' : ''}`}
+              className="mobile-nav-ai-center-item"
               type="button"
+              aria-label="Kyara AI Chatbot"
             >
-              <div className="mobile-nav-icon-wrapper" style={{ position: 'relative' }}>
-                <div className="mobile-nav-ai-glow" style={{ background: '#7c3aed' }} />
-                <Sparkles className="mobile-nav-icon" style={{ color: '#7c3aed' }} />
+              <div
+                className="mobile-nav-ai-center-orb"
+                style={{
+                  boxShadow: activeView === 'chat'
+                    ? '0 6px 20px rgba(124, 58, 237, 0.55), 0 0 16px rgba(99, 102, 241, 0.4)'
+                    : undefined
+                }}
+              >
+                <div className="mobile-nav-ai-center-pulse" />
+                <img
+                  src="/kyara-avatar.png"
+                  alt="Kyara AI"
+                  className="mobile-nav-ai-avatar-img"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    if (e.currentTarget.nextSibling) {
+                      e.currentTarget.nextSibling.style.display = 'flex';
+                    }
+                  }}
+                />
+                <div
+                  style={{
+                    display: 'none',
+                    width: '100%',
+                    height: '100%',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    position: 'relative',
+                    zIndex: 2
+                  }}
+                >
+                  <Sparkles style={{ width: '22px', height: '22px', color: '#ffffff' }} />
+                </div>
+                <div className="mobile-nav-ai-badge" title="Kyara AI Active">
+                  <Sparkles style={{ width: '9px', height: '9px', color: '#ffffff' }} />
+                </div>
               </div>
-              <span className="mobile-nav-label" style={{ fontWeight: 800, color: '#7c3aed' }}>Kyara AI</span>
+              <span className="mobile-nav-label" style={{ fontWeight: 800, color: '#7c3aed', marginTop: '3px' }}>
+                Kyara AI
+              </span>
               {activeView === 'chat' && <span className="mobile-nav-active-dot" style={{ background: '#7c3aed' }} />}
             </button>
 
@@ -218,21 +255,52 @@ export default function MobileBottomNav() {
               {isTasksActive && <span className="mobile-nav-active-dot" />}
             </button>
 
-            {/* Task Management Variant: Tab 3 - Complete AI Chatbot Variant Switcher */}
-            <button
-              onClick={() => {
-                switchToChatbot();
-                setIsMoreSheetOpen(false);
-              }}
-              className="mobile-nav-item"
-              type="button"
-            >
-              <div className="mobile-nav-icon-wrapper" style={{ position: 'relative' }}>
-                <div className="mobile-nav-ai-glow" style={{ background: '#7c3aed' }} />
-                <Sparkles className="mobile-nav-icon" style={{ color: '#7c3aed' }} />
-              </div>
-              <span className="mobile-nav-label" style={{ fontWeight: 800, color: '#7c3aed' }}>AI Chatbot</span>
-            </button>
+            {/* Task Management Variant: Tab 3 - Kyara AI Hero Centerpiece Switcher (MD Level Only) */}
+            {isMDLevel && (
+              <button
+                onClick={() => {
+                  switchToChatbot();
+                  setIsMoreSheetOpen(false);
+                }}
+                className="mobile-nav-ai-center-item"
+                type="button"
+                aria-label="Launch Kyara AI Chatbot"
+              >
+                <div className="mobile-nav-ai-center-orb">
+                  <div className="mobile-nav-ai-center-pulse" />
+                  <img
+                    src="/kyara-avatar.png"
+                    alt="Kyara AI"
+                    className="mobile-nav-ai-avatar-img"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      if (e.currentTarget.nextSibling) {
+                        e.currentTarget.nextSibling.style.display = 'flex';
+                      }
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'none',
+                      width: '100%',
+                      height: '100%',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      position: 'relative',
+                      zIndex: 2
+                    }}
+                  >
+                    <Sparkles style={{ width: '22px', height: '22px', color: '#ffffff' }} />
+                  </div>
+                  <div className="mobile-nav-ai-badge" title="Kyara AI Online">
+                    <Sparkles style={{ width: '9px', height: '9px', color: '#ffffff' }} />
+                  </div>
+                </div>
+                <span className="mobile-nav-label" style={{ fontWeight: 800, color: '#7c3aed', marginTop: '3px' }}>
+                  Kyara AI
+                </span>
+              </button>
+            )}
 
             {/* Task Management Variant: Tab 4 - Actions & Approvals */}
             <button
@@ -299,63 +367,65 @@ export default function MobileBottomNav() {
               </button>
             </div>
 
-            {/* Quick Switch Software Variant Banner */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 14px',
-                borderRadius: '16px',
-                background: appVariant === 'ai_chatbot'
-                  ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%)'
-                  : 'linear-gradient(135deg, rgba(124, 58, 237, 0.08) 0%, rgba(37, 99, 235, 0.08) 100%)',
-                border: `1.5px solid ${appVariant === 'ai_chatbot' ? '#2563eb' : '#7c3aed'}`,
-                marginBottom: '1rem',
-                cursor: 'pointer'
-              }}
-              onClick={() => {
-                if (appVariant === 'ai_chatbot') {
-                  switchToTaskManagement();
-                } else {
-                  switchToChatbot();
-                }
-                setIsMoreSheetOpen(false);
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div
-                  style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    background: appVariant === 'ai_chatbot'
-                      ? 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)'
-                      : 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#fff',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-                  }}
-                >
-                  {appVariant === 'ai_chatbot' ? <CheckSquare style={{ width: '18px', height: '18px' }} /> : <Bot style={{ width: '18px', height: '18px' }} />}
-                </div>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
-                    {appVariant === 'ai_chatbot' ? 'Switch to Task Management' : 'Switch to AI Chatbot'}
+            {/* Quick Switch Software Variant Banner (MD Level Only) */}
+            {isMDLevel && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 14px',
+                  borderRadius: '16px',
+                  background: appVariant === 'ai_chatbot'
+                    ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%)'
+                    : 'linear-gradient(135deg, rgba(124, 58, 237, 0.08) 0%, rgba(37, 99, 235, 0.08) 100%)',
+                  border: `1.5px solid ${appVariant === 'ai_chatbot' ? '#2563eb' : '#7c3aed'}`,
+                  marginBottom: '1rem',
+                  cursor: 'pointer'
+                }}
+                onClick={() => {
+                  if (appVariant === 'ai_chatbot') {
+                    switchToTaskManagement();
+                  } else {
+                    switchToChatbot();
+                  }
+                  setIsMoreSheetOpen(false);
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '10px',
+                      background: appVariant === 'ai_chatbot'
+                        ? 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)'
+                        : 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#fff',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                    }}
+                  >
+                    {appVariant === 'ai_chatbot' ? <CheckSquare style={{ width: '18px', height: '18px' }} /> : <Bot style={{ width: '18px', height: '18px' }} />}
                   </div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    {appVariant === 'ai_chatbot' ? 'Access Kanban, Timeline & Workflows' : 'Access Kyara AI & Team Messenger'}
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-primary)' }}>
+                      {appVariant === 'ai_chatbot' ? 'Switch to Task Management' : 'Switch to AI Chatbot'}
+                    </div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                      {appVariant === 'ai_chatbot' ? 'Access Kanban, Timeline & Workflows' : 'Access Kyara AI & Team Messenger'}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 800, color: appVariant === 'ai_chatbot' ? '#2563eb' : '#7c3aed' }}>
-                <span>Switch</span>
-                <span>→</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 800, color: appVariant === 'ai_chatbot' ? '#2563eb' : '#7c3aed' }}>
+                  <span>Switch</span>
+                  <span>→</span>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Quick Switch View Mode Banner */}
             <div

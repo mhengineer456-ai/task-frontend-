@@ -26,7 +26,8 @@ export default function VariantSwitcherModal({ isOpen, onClose }) {
     switchToChatbot,
     switchToTaskManagement,
     tasks = [],
-    activeUser
+    activeUser,
+    isMDLevel
   } = useTaskContext();
 
   const [defaultVariant, setDefaultVariant] = useState(() => {
@@ -47,7 +48,7 @@ export default function VariantSwitcherModal({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !isMDLevel) return null;
 
   const handleSelectDesktopAssistant = () => {
     if (typeof switchToDesktopAssistant === 'function') {

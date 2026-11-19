@@ -1,8 +1,25 @@
 import { apiClient } from './apiClient.js';
+import { getDeviceFingerprint } from '../utils/deviceFingerprint.js';
 
 export const authService = {
-  async login(email, password) {
-    const res = await apiClient.post('/auth/login', { email, password });
+  async login(email, password, securityKey) {
+    const { deviceFingerprint, deviceName } = getDeviceFingerprint();
+    const res = await apiClient.post('/auth/login', { email, password, securityKey, deviceFingerprint, deviceName });
+    if (res && res.success && res.token) {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('taskpulse_auth_token', res.token);
+      }
+    }
+    return res;
+  },
+
+  async sendOtp({ email, purpose = 'login', securityKey }) {
+    return await apiClient.post('/auth/send-otp', { email, purpose, securityKey });
+  },
+
+  async loginWithOtp({ email, otp, securityKey }) {
+    const { deviceFingerprint, deviceName } = getDeviceFingerprint();
+    const res = await apiClient.post('/auth/verify-otp-login', { email, otp, securityKey, deviceFingerprint, deviceName });
     if (res && res.success && res.token) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('taskpulse_auth_token', res.token);
@@ -12,7 +29,8 @@ export const authService = {
   },
 
   async register(registrationData) {
-    const res = await apiClient.post('/auth/register', registrationData);
+    const { deviceFingerprint, deviceName } = getDeviceFingerprint();
+    const res = await apiClient.post('/auth/register', { ...registrationData, deviceFingerprint, deviceName });
     if (res && res.success && res.token) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('taskpulse_auth_token', res.token);
@@ -42,11 +60,11 @@ export const authService = {
     }
   },
 
-  async resendOtp(pendingUserId, deliveryMethod = 'email') {
-    return await apiClient.post('/auth/resend-otp', { pendingUserId, deliveryMethod });
+  async resendOtp(params) {
+    return await apiClient.post('/auth/send-otp', params);
   },
 
-  async verifyOtp(pendingUserId, enteredOtp) {
-    return await apiClient.post('/auth/verify-otp', { pendingUserId, enteredOtp });
+  async verifyOtp(params) {
+    return await apiClient.post('/auth/verify-otp-login', params);
   }
 };

@@ -141,7 +141,7 @@ export default function EaDashboardView() {
 
   const sendOneClickNudge = (task) => {
     sendNotification(
-      '🚨 EA Executive Follow-Up Reminder',
+      'EA Executive Follow-Up Reminder',
       `Rachel Green (EA to MD) requests urgent action update on task ${task.id}: "${task.title}".`,
       'approval',
       task.id
@@ -155,7 +155,7 @@ export default function EaDashboardView() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '6px' }}>
             <span style={{ fontSize: '0.72rem', fontWeight: 800, background: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)', color: '#ffffff', padding: '4px 12px', borderRadius: '99px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              📋 Executive Operations
+              Executive Operations
             </span>
             <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
@@ -266,7 +266,7 @@ export default function EaDashboardView() {
         {/* Section 1: Executive Meeting Scheduler & Calendar Widget */}
         <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Calendar style={{ width: '18px', height: '18px', color: '#0284c7' }} />
               Executive Allotted Meetings Schedule
             </h3>
@@ -284,7 +284,7 @@ export default function EaDashboardView() {
               meetings.map(m => (
                 <div key={m.id} style={{ background: '#f8fafc', padding: '1rem 1.25rem', borderRadius: 'var(--radius-md)', border: '1px solid #e2e8f0' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.4rem' }}>
-                    <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a' }}>{m.title}</span>
+                    <span style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>{m.title}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <span className="badge badge-brand">{m.status}</span>
                       <button
@@ -313,10 +313,10 @@ export default function EaDashboardView() {
                   </div>
 
                   <div style={{ fontSize: '0.78125rem', color: '#475569', marginBottom: '0.4rem' }}>
-                    <strong>Host:</strong> {m.host} • <strong>Attendees:</strong> {Array.isArray(m.attendees) ? m.attendees.join(', ') : m.attendees}
+                    <strong>Host:</strong> {m.host} | <strong>Attendees:</strong> {Array.isArray(m.attendees) ? m.attendees.join(', ') : m.attendees}
                   </div>
 
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', fontStyle: 'italic', background: '#ffffff', padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontStyle: 'italic', background: 'var(--bg-input)', padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid var(--border-color)' }}>
                     Agenda: "{m.agenda}"
                   </div>
                 </div>
@@ -329,7 +329,7 @@ export default function EaDashboardView() {
         <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <CheckSquare style={{ width: '18px', height: '18px', color: '#0284c7' }} />
                 EA Daily Routine & Working Lines Tracker
               </h3>
@@ -492,7 +492,7 @@ export default function EaDashboardView() {
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.875rem', fontWeight: 800, color: item.completed ? '#14532d' : '#0f172a', textDecoration: item.completed ? 'line-through' : 'none' }}>
+                      <span style={{ fontSize: '0.875rem', fontWeight: 800, color: item.completed ? '#14532d' : 'var(--text-primary)', textDecoration: item.completed ? 'line-through' : 'none' }}>
                         {item.title}
                       </span>
                       <span style={{ fontSize: '0.65rem', fontWeight: 800, background: '#e0f2fe', color: '#0369a1', padding: '2px 6px', borderRadius: '4px' }}>
@@ -505,7 +505,7 @@ export default function EaDashboardView() {
                       )}
                     </div>
                     <p style={{ fontSize: '0.75rem', color: item.completed ? '#15803d' : '#64748b', margin: '2px 0 0 0' }}>
-                      {item.notes} {item.completedAt && `• Done at ${new Date(item.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+                      {item.notes} {item.completedAt && `| Done at ${new Date(item.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
                     </p>
                   </div>
 
@@ -562,12 +562,12 @@ export default function EaDashboardView() {
       </div>
 
       {/* Section 3: MD Task Follow-Up Queue Table with Filters */}
-      <div style={{ background: '#ffffff', borderRadius: 'var(--radius-lg)', border: '1px solid #bae6fd', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+      <div className="glass-panel" style={{ padding: '1.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <ListTodo style={{ width: '20px', height: '20px', color: '#0284c7' }} />
-              📋 MD Delegated Deliverables Follow-up Queue ({filteredTasks.length})
+              MD Delegated Deliverables Follow-up Queue ({filteredTasks.length})
             </h3>
             <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '2px 0 0 0' }}>
               Enforce SLA accountability, log daily follow-up actions, and escalate blockers directly to MD.
@@ -635,7 +635,7 @@ export default function EaDashboardView() {
                   color: statusFilter === 'escalated' ? '#ffffff' : '#dc2626'
                 }}
               >
-                ⚠️ Escalated to MD ({escalatedCount})
+                Escalated to MD ({escalatedCount})
               </button>
             </div>
 
@@ -727,14 +727,14 @@ export default function EaDashboardView() {
                           </span>
                           <span
                             onClick={() => setSelectedTaskId(t.id)}
-                            style={{ fontSize: '0.875rem', fontWeight: 700, color: '#0f172a', cursor: 'pointer', textDecoration: 'underline' }}
+                            style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', cursor: 'pointer', textDecoration: 'underline' }}
                             title="Click to view full task details"
                           >
                             {t.title}
                           </span>
                           {latestLog?.isEscalatedToMd && (
                             <span style={{ fontSize: '0.65rem', background: '#fee2e2', color: '#dc2626', padding: '1px 6px', borderRadius: '6px', fontWeight: 800 }}>
-                              ⚠️ MD Escalation
+                              MD Escalation
                             </span>
                           )}
                         </div>
@@ -750,8 +750,8 @@ export default function EaDashboardView() {
                             </div>
                           )}
                           <div>
-                            <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: '#0f172a', display: 'block' }}>{assignee.name}</span>
-                            <span style={{ fontSize: '0.68rem', color: '#64748b' }}>{assignee.role} • {assignee.department || 'Operations'}</span>
+                            <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: 'var(--text-primary)', display: 'block' }}>{assignee.name}</span>
+                            <span style={{ fontSize: '0.68rem', color: '#64748b' }}>{assignee.role} | {assignee.department || 'Operations'}</span>
                           </div>
                         </div>
                       </td>
@@ -759,7 +759,7 @@ export default function EaDashboardView() {
                       <td style={{ padding: '0.85rem 1rem' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                           <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: isOverdue ? '#dc2626' : '#334155' }}>
-                            {t.dueDate?.slice(0, 10)} {isOverdue && '⚠️ Late'}
+                            {t.dueDate?.slice(0, 10)} {isOverdue && '(Late)'}
                           </span>
                           <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
                             Status: <strong>{t.status}</strong>
@@ -774,7 +774,7 @@ export default function EaDashboardView() {
                               "{latestLog.actionNotes}"
                             </div>
                             <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
-                              Via {latestLog.channel} • Next check-in: {latestLog.nextFollowUpDate}
+                              Via {latestLog.channel} | Next check-in: {latestLog.nextFollowUpDate}
                             </span>
                           </div>
                         ) : (
@@ -835,8 +835,8 @@ export default function EaDashboardView() {
 
       {/* Section 4: Recent Follow-up Actions Log Activity Stream */}
       {followUps.length > 0 && (
-        <div style={{ background: '#ffffff', borderRadius: 'var(--radius-lg)', border: '1px solid #bae6fd', padding: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="glass-panel" style={{ padding: '1.5rem' }}>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Clock style={{ width: '18px', height: '18px', color: '#0284c7' }} />
             Recent Follow-Up Actions & Audit History ({followUps.length})
           </h3>
@@ -861,14 +861,14 @@ export default function EaDashboardView() {
                   </div>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>{f.assigneeName}</span>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)' }}>{f.assigneeName}</span>
                       <span style={{ fontSize: '0.68rem', padding: '1px 6px', background: '#dcfce7', color: '#166534', borderRadius: '4px', fontWeight: 700 }}>{f.channel}</span>
                       {f.isEscalatedToMd && (
-                        <span style={{ fontSize: '0.68rem', padding: '1px 6px', background: '#fee2e2', color: '#dc2626', borderRadius: '4px', fontWeight: 800 }}>⚠️ Escalated to MD</span>
+                        <span style={{ fontSize: '0.68rem', padding: '1px 6px', background: '#fee2e2', color: '#dc2626', borderRadius: '4px', fontWeight: 800 }}>Escalated to MD</span>
                       )}
                     </div>
                     <p style={{ fontSize: '0.78rem', color: '#334155', margin: '2px 0 0 0' }}>
-                      <strong>Action:</strong> "{f.actionNotes}" • <em>Required: {f.actionRequired}</em>
+                      <strong>Action:</strong> "{f.actionNotes}" | <em>Required: {f.actionRequired}</em>
                     </p>
                   </div>
                 </div>

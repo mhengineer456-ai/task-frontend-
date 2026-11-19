@@ -49,7 +49,8 @@ export default function Sidebar() {
     appVariant,
     switchToChatbot,
     switchToTaskManagement,
-    setIsVariantModalOpen
+    setIsVariantModalOpen,
+    isMDLevel
   } = useTaskContext();
 
   const [isUserSwitcherOpen, setIsUserSwitcherOpen] = useState(false);
@@ -121,13 +122,15 @@ export default function Sidebar() {
     {
       title: 'AI & INTELLIGENCE',
       items: [
-        {
-          id: 'chat',
-          label: 'Kyara AI Assistant',
-          icon: MessageSquare,
-          badge: 'Live AI',
-          badgeClass: 'badge-purple'
-        },
+        ...(isMDLevel ? [
+          {
+            id: 'chat',
+            label: 'Kyara AI Assistant',
+            icon: MessageSquare,
+            badge: 'Live AI',
+            badgeClass: 'badge-purple'
+          }
+        ] : []),
         {
           id: 'status',
           label: 'Status Updates',
@@ -260,117 +263,119 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {/* Variant Switcher Control in Sidebar */}
-        <div style={{ padding: isSidebarCollapsed ? '0.5rem 0.35rem 0.25rem' : '0.65rem 1rem 0.35rem', flexShrink: 0 }}>
-          {!isSidebarCollapsed ? (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                background: 'var(--bg-input)',
-                padding: '3px',
-                borderRadius: '12px',
-                border: '1px solid var(--border-color)',
-                gap: '3px'
-              }}
-            >
-              <button
-                type="button"
-                className="variant-sidebar-tab active"
+        {/* Variant Switcher Control in Sidebar (MD Level Only) */}
+        {isMDLevel && (
+          <div style={{ padding: isSidebarCollapsed ? '0.5rem 0.35rem 0.25rem' : '0.65rem 1rem 0.35rem', flexShrink: 0 }}>
+            {!isSidebarCollapsed ? (
+              <div
                 style={{
-                  flex: 1,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  padding: '6px 8px',
-                  borderRadius: '9px',
-                  border: 'none',
-                  fontSize: '0.74rem',
-                  fontWeight: 800,
-                  background: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
-                  color: '#ffffff',
-                  boxShadow: '0 2px 8px rgba(37, 99, 235, 0.35)',
-                  cursor: 'default'
-                }}
-              >
-                <CheckSquare style={{ width: '13px', height: '13px' }} />
-                <span>Task Suite</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  switchToChatbot();
-                  setIsMobileMenuOpen(false);
-                }}
-                className="variant-sidebar-tab"
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '5px',
-                  padding: '6px 8px',
-                  borderRadius: '9px',
-                  border: 'none',
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                  background: 'transparent',
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-                title="Switch to Complete AI Chatbot Variant"
-              >
-                <Bot style={{ width: '13px', height: '13px', color: '#7c3aed' }} />
-                <span>AI Chatbot</span>
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-              <button
-                type="button"
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-                title="Active: Task Management Suite"
-              >
-                <CheckSquare style={{ width: '15px', height: '15px' }} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  switchToChatbot();
-                  setIsMobileMenuOpen(false);
-                }}
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--border-color)',
                   background: 'var(--bg-input)',
-                  color: '#7c3aed',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer'
+                  padding: '3px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border-color)',
+                  gap: '3px'
                 }}
-                title="Switch to Complete AI Chatbot"
               >
-                <Bot style={{ width: '15px', height: '15px' }} />
-              </button>
-            </div>
-          )}
-        </div>
+                <button
+                  type="button"
+                  className="variant-sidebar-tab active"
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '5px',
+                    padding: '6px 8px',
+                    borderRadius: '9px',
+                    border: 'none',
+                    fontSize: '0.74rem',
+                    fontWeight: 800,
+                    background: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
+                    color: '#ffffff',
+                    boxShadow: '0 2px 8px rgba(37, 99, 235, 0.35)',
+                    cursor: 'default'
+                  }}
+                >
+                  <CheckSquare style={{ width: '13px', height: '13px' }} />
+                  <span>Task Suite</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchToChatbot();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="variant-sidebar-tab"
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '5px',
+                    padding: '6px 8px',
+                    borderRadius: '9px',
+                    border: 'none',
+                    fontSize: '0.74rem',
+                    fontWeight: 700,
+                    background: 'transparent',
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                  title="Switch to Complete AI Chatbot Variant"
+                >
+                  <Bot style={{ width: '13px', height: '13px', color: '#7c3aed' }} />
+                  <span>AI Chatbot</span>
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                <button
+                  type="button"
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                  title="Active: Task Management Suite"
+                >
+                  <CheckSquare style={{ width: '15px', height: '15px' }} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    switchToChatbot();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--bg-input)',
+                    color: '#7c3aed',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer'
+                  }}
+                  title="Switch to Complete AI Chatbot"
+                >
+                  <Bot style={{ width: '15px', height: '15px' }} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* When collapsed, show expand button at top of list */}
         {isSidebarCollapsed && (
@@ -403,6 +408,7 @@ export default function Sidebar() {
             <div key={section.title} style={{ marginBottom: isSidebarCollapsed ? '0.75rem' : '1.1rem' }}>
               {!isSidebarCollapsed ? (
                 <div
+                  className="sidebar-category-header"
                   style={{
                     fontSize: '0.65rem',
                     fontWeight: 800,

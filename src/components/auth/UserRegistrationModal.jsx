@@ -119,7 +119,7 @@ export default function UserRegistrationModal({ isOpen, onClose }) {
     }
 
     setIsSubmitting(true);
-    const isManagerOrAdmin = formData.role === 'Manager' || formData.role === 'Admin';
+    const isManagerOrAdmin = ['MANAGER', 'ADMIN', 'MD', 'MANAGING DIRECTOR'].includes(String(formData.role).toUpperCase());
     const payload = {
       name: formData.name.trim(),
       email: formData.email.trim(),
@@ -128,7 +128,8 @@ export default function UserRegistrationModal({ isOpen, onClose }) {
       role: formData.role,
       managerId: isManagerOrAdmin ? null : (formData.managerId || null),
       managerName: isManagerOrAdmin ? 'Executive Board' : (formData.managerName || null),
-      avatar: formData.avatar ? formData.avatar.trim() : undefined
+      avatar: formData.avatar ? formData.avatar.trim() : undefined,
+      securityKey: 'KYARA-2026'
     };
 
     const res = await registerUser(payload);
@@ -344,11 +345,12 @@ export default function UserRegistrationModal({ isOpen, onClose }) {
                     className="select-dropdown"
                     style={{ fontWeight: 800 }}
                   >
-                    <option value="Manager">👔 Manager</option>
-                    <option value="Admin">👑 Admin / MD</option>
-                    <option value="Employee">👤 Employee</option>
-                    <option value="Supervisor">🛡️ Supervisor</option>
-                    <option value="EA">📋 EA Unit</option>
+                    <option value="MD">👑 Managing Director (MD)</option>
+                    <option value="Admin">⚙️ System Admin</option>
+                    <option value="Manager">👔 Department Manager</option>
+                    <option value="EA">📋 Executive Assistant (EA)</option>
+                    <option value="Supervisor">🛡️ Floor Supervisor</option>
+                    <option value="Employee">👤 Staff / Employee</option>
                   </select>
                 </div>
 

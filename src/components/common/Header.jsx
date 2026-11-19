@@ -64,7 +64,8 @@ export default function Header({ onOpenNotifications }) {
     appVariant,
     switchToChatbot,
     switchToTaskManagement,
-    setIsVariantModalOpen
+    setIsVariantModalOpen,
+    isMDLevel
   } = useTaskContext();
 
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -183,40 +184,49 @@ export default function Header({ onOpenNotifications }) {
 
             {/* Right: Switch to Web + Search + Notifications + Theme + Menu */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
-              {/* Quick 1-Tap Switch to AI Chatbot Variant */}
-              <button
-                type="button"
-                onClick={switchToChatbot}
-                className="btn btn-secondary"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '5px 9px',
-                  borderRadius: '10px',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%)',
-                  border: '1px solid rgba(124, 58, 237, 0.3)',
-                  color: '#7c3aed',
-                  cursor: 'pointer'
-                }}
-                title="Switch to Complete AI Chatbot Variant"
-              >
-                <Bot style={{ width: '13px', height: '13px' }} />
-                <span>Chatbot</span>
-              </button>
+              {/* Quick 1-Tap Switch to AI Chatbot Variant (MD Level Only) */}
+              {isMDLevel && (
+                <button
+                  type="button"
+                  onClick={switchToChatbot}
+                  className="btn btn-secondary"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '5px 9px',
+                    borderRadius: '10px',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%)',
+                    border: '1px solid rgba(124, 58, 237, 0.3)',
+                    color: '#7c3aed',
+                    cursor: 'pointer'
+                  }}
+                  title="Switch to Complete Kyara AI Chatbot Variant"
+                >
+                  <img
+                    src="/kyara-avatar.png"
+                    alt="Kyara"
+                    style={{ width: '16px', height: '16px', borderRadius: '50%', objectFit: 'cover' }}
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                  <span>Kyara AI</span>
+                </button>
+              )}
 
-              {/* App Launcher (9 dots) */}
-              <button
-                type="button"
-                onClick={() => setIsVariantModalOpen(true)}
-                className="btn-icon"
-                style={{ padding: '6px', borderRadius: '10px', background: 'var(--bg-input)' }}
-                title="Open Variant Switcher Hub"
-              >
-                <LayoutGrid style={{ width: '15px', height: '15px', color: 'var(--brand-primary)' }} />
-              </button>
+              {/* App Launcher (9 dots - MD Level Only) */}
+              {isMDLevel && (
+                <button
+                  type="button"
+                  onClick={() => setIsVariantModalOpen(true)}
+                  className="btn-icon"
+                  style={{ padding: '6px', borderRadius: '10px', background: 'var(--bg-input)' }}
+                  title="Open Variant Switcher Hub"
+                >
+                  <LayoutGrid style={{ width: '15px', height: '15px', color: 'var(--brand-primary)' }} />
+                </button>
+              )}
 
               {/* Desktop Mode Quick Icon Switcher */}
               <button
@@ -319,29 +329,31 @@ export default function Header({ onOpenNotifications }) {
                 <Menu style={{ width: '22px', height: '22px', color: 'var(--brand-primary)' }} />
               </button>
 
-              {/* 9-Dots App Switcher Button (opens Variant Hub modal) */}
-              <button
-                type="button"
-                onClick={() => setIsVariantModalOpen(true)}
-                className="app-launcher-btn header-label-desktop"
-                title="App Launcher: View Software Variants (Task Management vs AI Chatbot)"
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--bg-input)',
-                  color: 'var(--brand-primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  flexShrink: 0
-                }}
-              >
-                <LayoutGrid style={{ width: '16px', height: '16px' }} />
-              </button>
+              {/* 9-Dots App Switcher Button (opens Variant Hub modal - MD Level Only) */}
+              {isMDLevel && (
+                <button
+                  type="button"
+                  onClick={() => setIsVariantModalOpen(true)}
+                  className="app-launcher-btn header-label-desktop"
+                  title="App Launcher: View Software Variants (Task Management vs AI Chatbot)"
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--bg-input)',
+                    color: 'var(--brand-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    flexShrink: 0
+                  }}
+                >
+                  <LayoutGrid style={{ width: '16px', height: '16px' }} />
+                </button>
+              )}
 
               {/* Breadcrumb Navigation on Desktop */}
               <div className="header-breadcrumb header-label-desktop" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>
@@ -366,24 +378,25 @@ export default function Header({ onOpenNotifications }) {
                 title="Click or press Ctrl+K to open Command Palette"
               >
                 <div
+                  className="header-search-bar"
                   style={{
                     position: 'relative',
                     display: 'flex',
                     alignItems: 'center',
-                    background: '#ffffff',
+                    background: 'var(--bg-input)',
                     borderRadius: '99px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--border-color)',
                     padding: '0.5rem 0.85rem 0.5rem 2.4rem',
                     boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)',
                     transition: 'all 0.2s ease'
                   }}
                 >
                   <Search style={{ position: 'absolute', left: '12px', width: '15px', height: '15px', color: 'var(--brand-primary)' }} />
-                  <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)', userSelect: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', userSelect: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     Search tasks, team members, commands...
                   </span>
                   <span
-                    className="header-label-desktop"
+                    className="header-label-desktop header-search-shortcut"
                     style={{
                       position: 'absolute',
                       right: '10px',
@@ -391,9 +404,9 @@ export default function Header({ onOpenNotifications }) {
                       fontWeight: 800,
                       padding: '2px 7px',
                       borderRadius: '6px',
-                      background: '#f1f5f9',
-                      border: '1px solid #e2e8f0',
-                      color: '#64748b'
+                      background: 'var(--bg-hover)',
+                      border: '1px solid var(--border-color)',
+                      color: 'var(--text-muted)'
                     }}
                   >
                     ⌘K
@@ -402,10 +415,12 @@ export default function Header({ onOpenNotifications }) {
               </div>
             </div>
 
-            {/* Center Section: App Variant Switcher Tabs */}
-            <div className="header-center-group header-label-desktop" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <VariantSwitcherPill showLauncher={false} />
-            </div>
+            {/* Center Section: App Variant Switcher Tabs (MD Level Only) */}
+            {isMDLevel && (
+              <div className="header-center-group header-label-desktop" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <VariantSwitcherPill showLauncher={false} />
+              </div>
+            )}
 
         {/* Right Section: Actions & Badges */}
         <div className="header-actions-group" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -492,32 +507,39 @@ export default function Header({ onOpenNotifications }) {
             </button>
           </div>
 
-          {/* Complete AI Chatbot Variant Switcher Button */}
-          <button
-            type="button"
-            onClick={switchToChatbot}
-            className="btn btn-secondary header-btn-responsive"
-            style={{
-              background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.08) 0%, rgba(37, 99, 235, 0.08) 100%)',
-              color: '#7c3aed',
-              border: '1.5px solid rgba(124, 58, 237, 0.3)',
-              boxShadow: '0 1px 3px rgba(124, 58, 237, 0.1)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              borderRadius: '12px',
-              fontSize: '0.8rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease'
-            }}
-            title="Launch Complete AI Chatbot Variant"
-          >
-            <Bot style={{ width: '15px', height: '15px', color: '#7c3aed' }} />
-            <span className="header-label-tablet">AI Chatbot</span>
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
-          </button>
+          {/* Complete AI Chatbot Variant Switcher Button (MD Level Only) */}
+          {isMDLevel && (
+            <button
+              type="button"
+              onClick={switchToChatbot}
+              className="btn btn-secondary header-btn-responsive"
+              style={{
+                background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.08) 0%, rgba(37, 99, 235, 0.08) 100%)',
+                color: '#7c3aed',
+                border: '1.5px solid rgba(124, 58, 237, 0.3)',
+                boxShadow: '0 1px 3px rgba(124, 58, 237, 0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                borderRadius: '12px',
+                fontSize: '0.8rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
+              }}
+              title="Launch Complete Kyara AI Chatbot Variant"
+            >
+              <img
+                src="/kyara-avatar.png"
+                alt="Kyara AI"
+                style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #c4b5fd' }}
+                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              />
+              <span className="header-label-tablet">Kyara AI Chatbot</span>
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 6px #10b981' }} />
+            </button>
+          )}
 
           {/* Add Member Button (Admin & Manager) */}
           {(activeUser?.role === 'Admin' || activeUser?.role === 'MD' || activeUser?.role === 'Manager') && (
@@ -525,8 +547,8 @@ export default function Header({ onOpenNotifications }) {
               onClick={() => setIsRegisterModalOpen(true)}
               className="btn btn-secondary header-btn-responsive"
               style={{
-                background: '#ffffff',
-                border: '1px solid #cbd5e1',
+                background: 'var(--bg-input)',
+                border: '1px solid var(--border-color)',
                 boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)',
                 color: 'var(--text-primary)',
                 padding: '6px 11px',

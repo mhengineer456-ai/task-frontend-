@@ -46,6 +46,7 @@ import KyaraAiChatbotView from './components/chat/KyaraAiChatbotView';
 import KyaraHolographicModal from './components/chat/KyaraHolographicModal';
 import DigitalHumanDesktopView from './components/desktop/DigitalHumanDesktopView';
 import VariantSwitcherModal from './components/common/VariantSwitcherModal';
+import InactivitySecurityGuard from './components/common/InactivitySecurityGuard';
 
 function MainLayout() {
   const {
@@ -85,7 +86,8 @@ function MainLayout() {
     isNoteModalOpen,
     setIsNoteModalOpen,
     isListModalOpen,
-    setIsListModalOpen
+    setIsListModalOpen,
+    isMDLevel
   } = useTaskContext();
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -138,8 +140,8 @@ function MainLayout() {
     }
   }, [activeView]);
 
-  const isDesktopAssistantVariant = appVariant === 'desktop_assistant' || (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('assistant'));
-  const isChatbotVariant = appVariant === 'ai_chatbot';
+  const isDesktopAssistantVariant = isMDLevel && (appVariant === 'desktop_assistant' || (typeof window !== 'undefined' && window.location.hash.toLowerCase().includes('assistant')));
+  const isChatbotVariant = isMDLevel && (appVariant === 'ai_chatbot');
 
   if (isDesktopAssistantVariant) {
     return (
@@ -315,17 +317,19 @@ function MainLayout() {
       {/* Mobile Bottom Navigation Bar (Active in Mobile View) */}
       {isMobileView && <MobileBottomNav />}
 
-      {/* Floating Messenger Widget (hidden on mobile or when inside full chat view) */}
-      {!isMobileView && !isChatbotVariant && <ChatFloatingWidget />}
+      {/* Floating Messenger Widget (hidden on mobile, or when inside full chat view, or for non-MD personnel) */}
+      {!isMobileView && !isChatbotVariant && isMDLevel && <ChatFloatingWidget />}
 
       {/* Global Real-time Event Toasts */}
       <RealtimeToastContainer />
 
-      {/* Variant Switcher Modal (App Launcher) */}
-      <VariantSwitcherModal
-        isOpen={isVariantModalOpen}
-        onClose={() => setIsVariantModalOpen(false)}
-      />
+      {/* Variant Switcher Modal (App Launcher - MD Level Only) */}
+      {isMDLevel && (
+        <VariantSwitcherModal
+          isOpen={isVariantModalOpen}
+          onClose={() => setIsVariantModalOpen(false)}
+        />
+      )}
 
       {/* Slide-over Drawers & Modals */}
       <UserRegistrationModal
@@ -389,11 +393,13 @@ function MainLayout() {
         onClose={() => setIsListModalOpen(false)}
       />
 
-      {/* Holographic 3D Kyara Assistant Modal */}
-      <KyaraHolographicModal
-        isOpen={isKyaraModalOpen}
-        onClose={() => setIsKyaraModalOpen(false)}
-      />
+      {/* Holographic 3D Kyara Assistant Modal (MD Level Only) */}
+      {isMDLevel && (
+        <KyaraHolographicModal
+          isOpen={isKyaraModalOpen}
+          onClose={() => setIsKyaraModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -407,6 +413,7 @@ function AppContent() {
 
   return (
     <CallProvider activeUser={activeUser}>
+      <InactivitySecurityGuard />
       <MainLayout />
       <CallOverlayModal />
     </CallProvider>

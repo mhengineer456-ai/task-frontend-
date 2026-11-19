@@ -1847,35 +1847,38 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               onClick={(e) => e.stopPropagation()}
             >
               <div>
-                {/* Header: User Profile & Close */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', paddingBottom: '12px', borderBottom: '1px solid #ECEEF2' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <img
-                      src={activeUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
-                      alt="User"
-                      style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
-                    />
+                {/* Header: Executive Profile & Close */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', paddingBottom: '12px', borderBottom: '1px solid var(--border-color, #ECEEF2)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ position: 'relative', width: '36px', height: '36px', borderRadius: '10px', background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #2563EB 100%)', padding: '2px' }}>
+                      <img
+                        src={activeUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                        alt={activeUser?.name}
+                        style={{ width: '100%', height: '100%', borderRadius: '8px', objectFit: 'cover' }}
+                      />
+                      <span style={{ position: 'absolute', bottom: '-2px', right: '-2px', width: '9px', height: '9px', borderRadius: '50%', background: '#10B981', border: '2px solid #FFFFFF' }} />
+                    </div>
                     <div>
-                      <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0F172A' }}>{activeUser?.name || 'User'}</div>
-                      <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{activeUser?.role || 'Manager'}</div>
+                      <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-primary, #0F172A)' }}>{activeUser?.name || 'Managing Director'}</div>
+                      <div style={{ fontSize: '0.68rem', color: '#7C3AED', fontWeight: 700 }}>{activeUser?.role || 'MD'} • Executive Co-Pilot</div>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsMobileSidebarOpen(false)}
-                    style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', padding: '4px' }}
+                    style={{ background: 'var(--bg-input, #F1F5F9)', border: 'none', color: '#64748B', cursor: 'pointer', padding: '6px', borderRadius: '8px' }}
                   >
-                    <X style={{ width: '18px', height: '18px' }} />
+                    <X style={{ width: '16px', height: '16px' }} />
                   </button>
                 </div>
 
-                {/* Nav Links */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  {/* New Chat */}
+                {/* Quick Chat Actions */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
                   <button
                     type="button"
                     onClick={() => {
                       setIsMobileSidebarOpen(false);
+                      setMobileActiveTab('chat');
                       if (typeof clearChat === 'function') {
                         clearChat(targetChannelId);
                         if (activeUser?.id) clearChat(`chan-ai-${activeUser.id}`);
@@ -1883,25 +1886,26 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       }
                     }}
                     style={{
+                      flex: 1,
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '10px',
-                      padding: '9px 12px',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      padding: '8px 12px',
                       borderRadius: '10px',
-                      background: 'transparent',
+                      background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
                       border: 'none',
-                      color: '#475569',
-                      fontSize: '0.82rem',
+                      color: '#FFFFFF',
+                      fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      textAlign: 'left'
+                      boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)'
                     }}
                   >
-                    <Plus style={{ width: '16px', height: '16px', color: '#2563EB' }} />
+                    <Plus style={{ width: '15px', height: '15px' }} />
                     <span>New Chat</span>
                   </button>
 
-                  {/* Clear Chat */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1911,21 +1915,27 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '10px',
-                      padding: '9px 12px',
+                      justifyContent: 'center',
+                      width: '34px',
+                      height: '34px',
                       borderRadius: '10px',
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#DC2626',
-                      fontSize: '0.82rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      textAlign: 'left'
+                      background: 'var(--bg-input, #F8FAFC)',
+                      border: '1px solid var(--border-color, #E2E8F0)',
+                      color: '#94A3B8',
+                      cursor: 'pointer'
                     }}
+                    className="kyara-clear-btn"
+                    title="Clear Chat"
                   >
-                    <Trash2 style={{ width: '16px', height: '16px', color: '#DC2626' }} />
-                    <span>Clear Chat</span>
+                    <Trash2 style={{ width: '15px', height: '15px' }} />
                   </button>
+                </div>
+
+                {/* Nav Links */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div style={{ fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted, #94A3B8)', padding: '4px 6px' }}>
+                    Intelligence Co-Pilot
+                  </div>
 
                   {/* Kyara AI Chatbot */}
                   <button
@@ -1938,19 +1948,20 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '10px',
-                      padding: '9px 12px',
+                      padding: '8px 12px',
                       borderRadius: '10px',
-                      background: '#EFF6FF',
+                      background: mobileActiveTab === 'chat' ? 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)' : 'transparent',
                       border: 'none',
-                      color: '#2563EB',
+                      color: mobileActiveTab === 'chat' ? '#FFFFFF' : 'var(--text-secondary, #475569)',
                       fontSize: '0.82rem',
-                      fontWeight: 800,
+                      fontWeight: mobileActiveTab === 'chat' ? 800 : 600,
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <MessageSquare style={{ width: '16px', height: '16px', color: '#2563EB' }} />
-                    <span>Kyara AI Chatbot</span>
+                    <LayoutDashboard style={{ width: '16px', height: '16px', color: mobileActiveTab === 'chat' ? '#FFFFFF' : '#3B82F6' }} />
+                    <span style={{ flex: 1 }}>Dashboard</span>
+                    {mobileActiveTab === 'chat' && <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#FFFFFF' }} />}
                   </button>
 
                   {/* 3D Kyara Assistant */}
@@ -1963,20 +1974,25 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '10px',
-                      padding: '9px 12px',
+                      justifyContent: 'space-between',
+                      padding: '8px 12px',
                       borderRadius: '10px',
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#0284C7',
+                      background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.06) 0%, rgba(6, 182, 212, 0.06) 100%)',
+                      border: '1px solid rgba(124, 58, 237, 0.2)',
+                      color: '#6D28D9',
                       fontSize: '0.82rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <Sparkles style={{ width: '16px', height: '16px', color: '#00E5FF' }} />
-                    <span>3D Kyara Assistant</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Sparkles style={{ width: '15px', height: '15px', color: '#7C3AED' }} />
+                      <span>3D Assistant</span>
+                    </div>
+                    <span style={{ fontSize: '0.6rem', fontWeight: 800, background: 'linear-gradient(135deg, #7C3AED 0%, #06B6D4 100%)', color: '#FFFFFF', padding: '2px 6px', borderRadius: '6px' }}>
+                      3D Stage
+                    </span>
                   </button>
 
                   {/* Daily Reports (Morning Auto-Generated Briefings in Chat) */}
@@ -1990,37 +2006,32 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '10px',
-                      padding: '9px 12px',
+                      justifyContent: 'space-between',
+                      padding: '8px 12px',
                       borderRadius: '10px',
                       background: 'transparent',
                       border: 'none',
-                      color: '#0F172A',
+                      color: 'var(--text-secondary, #475569)',
                       fontSize: '0.82rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <FileText style={{ width: '16px', height: '16px', color: '#0284C7' }} />
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <FileText style={{ width: '15px', height: '15px', color: '#0284C7' }} />
                       <span>Daily Reports</span>
-                      <span
-                        style={{
-                          fontSize: '0.62rem',
-                          background: '#E0F2FE',
-                          color: '#0369A1',
-                          padding: '1px 6px',
-                          borderRadius: '6px',
-                          fontWeight: 700
-                        }}
-                      >
-                        Morning
-                      </span>
                     </div>
+                    <span style={{ fontSize: '0.62rem', background: 'rgba(2, 132, 199, 0.1)', color: '#0284C7', padding: '2px 6px', borderRadius: '6px', fontWeight: 700 }}>
+                      Morning
+                    </span>
                   </button>
 
-                  {/* Switch to Task Suite */}
+                  <div style={{ fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted, #94A3B8)', padding: '12px 6px 4px' }}>
+                    Factory Operations
+                  </div>
+
+                  {/* Projects */}
                   <button
                     type="button"
                     onClick={() => {
@@ -2031,19 +2042,45 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '10px',
-                      padding: '9px 12px',
+                      padding: '8px 12px',
                       borderRadius: '10px',
                       background: 'transparent',
                       border: 'none',
-                      color: '#475569',
+                      color: 'var(--text-secondary, #475569)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <CheckSquare style={{ width: '16px', height: '16px' }} />
-                    <span>Task Management Suite</span>
+                    <FolderKanban style={{ width: '15px', height: '15px', color: '#6366F1' }} />
+                    <span>Project</span>
+                  </button>
+
+                  {/* Tasks */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileSidebarOpen(false);
+                      switchToTaskManagement('mytasks');
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '8px 12px',
+                      borderRadius: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-secondary, #475569)',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    <CheckSquare style={{ width: '15px', height: '15px', color: '#10B981' }} />
+                    <span>Task</span>
                   </button>
 
                   {/* Calendar */}
@@ -2057,18 +2094,18 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '10px',
-                      padding: '9px 12px',
+                      padding: '8px 12px',
                       borderRadius: '10px',
                       background: 'transparent',
                       border: 'none',
-                      color: '#475569',
+                      color: 'var(--text-secondary, #475569)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <CalendarIcon style={{ width: '16px', height: '16px' }} />
+                    <CalendarIcon style={{ width: '15px', height: '15px', color: '#EC4899' }} />
                     <span>Calendar</span>
                   </button>
 
@@ -2083,18 +2120,18 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '10px',
-                      padding: '9px 12px',
+                      padding: '8px 12px',
                       borderRadius: '10px',
                       background: 'transparent',
                       border: 'none',
-                      color: '#475569',
+                      color: 'var(--text-secondary, #475569)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <BarChart2 style={{ width: '16px', height: '16px' }} />
+                    <BarChart2 style={{ width: '15px', height: '15px', color: '#06B6D4' }} />
                     <span>Analytics</span>
                   </button>
 
@@ -2109,49 +2146,51 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '10px',
-                      padding: '9px 12px',
+                      padding: '8px 12px',
                       borderRadius: '10px',
                       background: 'transparent',
                       border: 'none',
-                      color: '#475569',
+                      color: 'var(--text-secondary, #64748B)',
                       fontSize: '0.82rem',
                       fontWeight: 600,
                       cursor: 'pointer',
                       textAlign: 'left'
                     }}
                   >
-                    <Settings style={{ width: '16px', height: '16px' }} />
+                    <Settings style={{ width: '15px', height: '15px', color: '#64748B' }} />
                     <span>Settings</span>
                   </button>
                 </div>
               </div>
 
-              {/* Bottom of Drawer: Switch back to Web App */}
+              {/* Bottom of Drawer: Return to Task Suite */}
               <button
                 type="button"
                 onClick={() => {
                   setIsMobileSidebarOpen(false);
-                  toggleDeviceMode();
+                  switchToTaskManagement();
                 }}
                 style={{
                   width: '100%',
-                  padding: '10px',
+                  padding: '10px 14px',
                   borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
-                  border: 'none',
-                  color: '#FFFFFF',
+                  background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(79, 70, 229, 0.08) 100%)',
+                  border: '1px solid rgba(37, 99, 235, 0.25)',
+                  color: '#2563EB',
                   fontSize: '0.82rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)'
+                  justifyContent: 'space-between',
+                  gap: '8px'
                 }}
               >
-                <Monitor style={{ width: '15px', height: '15px' }} />
-                <span>Switch to Web App</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <CheckSquare style={{ width: '16px', height: '16px' }} />
+                  <span>Return to Task Suite</span>
+                </div>
+                <ArrowRight style={{ width: '14px', height: '14px' }} />
               </button>
             </div>
           </div>
@@ -2563,56 +2602,84 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
       <aside
         className="kyara-sidebar"
         style={{
-          width: '215px',
-          background: '#FFFFFF',
-          borderRight: '1px solid #ECEEF2',
+          width: '232px',
+          background: 'var(--bg-card, #FFFFFF)',
+          borderRight: '1px solid var(--border-color, #E2E8F0)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '1.25rem 0.85rem',
           flexShrink: 0,
-          zIndex: 40
+          zIndex: 40,
+          overflowY: 'auto'
         }}
       >
-        {/* Top: Logo & Main Navigation Links */}
+        {/* Top: Brand Header & Navigation Sections */}
         <div>
-          {/* Brand Logo with Glowing Aurora Dot */}
+          {/* Brand Header with Kyara Medallion */}
           <div
+            onClick={() => setActiveSidebarTab('dashboard')}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '9px',
-              padding: '0 0.5rem 1.4rem 0.5rem',
-              cursor: 'pointer'
+              gap: '10px',
+              padding: '0.2rem 0.5rem 1rem 0.5rem',
+              cursor: 'pointer',
+              borderBottom: '1px solid var(--border-color, #F1F5F9)'
             }}
-            onClick={() => setActiveSidebarTab('dashboard')}
           >
-            {/* Aurora Dot */}
             <div
               style={{
-                width: '18px',
-                height: '18px',
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, #6B8BFF 0%, #FF8FAB 50%, #FFA877 100%)',
-                boxShadow: '0 0 12px rgba(255, 143, 171, 0.65)'
-              }}
-            />
-            <span
-              style={{
-                fontSize: '0.96rem',
-                fontWeight: 800,
-                letterSpacing: '0.04em',
-                color: '#1E293B',
-                fontFamily: 'system-ui, -apple-system, sans-serif'
+                position: 'relative',
+                width: '32px',
+                height: '32px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #2563EB 100%)',
+                padding: '2px',
+                boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
               }}
             >
-              KYARA AI
-            </span>
+              <img
+                src="/kyara-avatar.png"
+                alt="Kyara"
+                style={{ width: '100%', height: '100%', borderRadius: '8px', objectFit: 'cover' }}
+                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              />
+              <span
+                style={{
+                  position: 'absolute',
+                  bottom: '-2px',
+                  right: '-2px',
+                  width: '9px',
+                  height: '9px',
+                  borderRadius: '50%',
+                  background: '#10B981',
+                  border: '2px solid #FFFFFF',
+                  boxShadow: '0 0 6px #10B981'
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '0.94rem', fontWeight: 900, letterSpacing: '0.03em', color: 'var(--text-primary, #0F172A)' }}>
+                  KYARA AI
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span style={{ fontSize: '0.62rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#7C3AED' }}>
+                  MD Executive Co-Pilot
+                </span>
+              </div>
+            </div>
           </div>
 
-          {/* Navigation Items List */}
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-            {/* + New Chat Button */}
+          {/* Quick Chat Actions */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '0.85rem', marginBottom: '0.85rem' }}>
             <button
               type="button"
               onClick={() => {
@@ -2624,53 +2691,58 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 }
               }}
               style={{
+                flex: 1,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
-                background: 'transparent',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '8px 12px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
-                fontWeight: 600,
+                color: '#FFFFFF',
+                fontSize: '0.78rem',
+                fontWeight: 700,
                 cursor: 'pointer',
-                textAlign: 'left',
+                boxShadow: '0 2px 8px rgba(37, 99, 235, 0.25)',
                 transition: 'all 0.15s ease'
               }}
-              className="kyara-nav-link"
+              title="Start a fresh conversation"
             >
-              <Plus style={{ width: '16px', height: '16px' }} />
+              <Plus style={{ width: '15px', height: '15px' }} />
               <span>New Chat</span>
             </button>
 
-            {/* Clear Chat Button in Sidebar */}
             <button
               type="button"
               onClick={() => setShowClearConfirm(true)}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
-                background: 'transparent',
-                border: 'none',
-                color: '#DC2626',
-                fontSize: '0.84rem',
-                fontWeight: 600,
+                justifyContent: 'center',
+                width: '34px',
+                height: '34px',
+                borderRadius: '10px',
+                background: 'var(--bg-input, #F8FAFC)',
+                border: '1px solid var(--border-color, #E2E8F0)',
+                color: '#94A3B8',
                 cursor: 'pointer',
-                textAlign: 'left',
                 transition: 'all 0.15s ease'
               }}
-              className="kyara-nav-link"
+              className="kyara-clear-btn"
               title="Clear all messages in this conversation"
             >
-              <Trash2 style={{ width: '15px', height: '15px', color: '#DC2626' }} />
-              <span>Clear Chat</span>
+              <Trash2 style={{ width: '15px', height: '15px' }} />
             </button>
+          </div>
 
-            {/* Dashboard (Active Pill with Glowing Sunset Gradient) */}
+          {/* Section 1: AI INTELLIGENCE */}
+          <div style={{ fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted, #94A3B8)', padding: '6px 8px 6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span>Intelligence Co-Pilot</span>
+          </div>
+
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            {/* Dashboard / Active Chat */}
             <button
               type="button"
               onClick={() => setActiveSidebarTab('dashboard')}
@@ -2678,28 +2750,32 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '9px 16px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '11px',
                 border: 'none',
-                fontSize: '0.86rem',
-                fontWeight: 800,
+                fontSize: '0.82rem',
+                fontWeight: activeSidebarTab === 'dashboard' ? 800 : 600,
                 cursor: 'pointer',
                 textAlign: 'left',
                 background: activeSidebarTab === 'dashboard'
-                  ? 'linear-gradient(90deg, #6B8BFF 0%, #FF8FAB 50%, #FFA877 100%)'
+                  ? 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)'
                   : 'transparent',
-                color: activeSidebarTab === 'dashboard' ? '#FFFFFF' : '#64748B',
+                color: activeSidebarTab === 'dashboard' ? '#FFFFFF' : 'var(--text-secondary, #475569)',
                 boxShadow: activeSidebarTab === 'dashboard'
-                  ? '0 6px 20px rgba(255, 143, 171, 0.45), 0 2px 8px rgba(107, 139, 255, 0.35)'
+                  ? '0 4px 12px rgba(37, 99, 235, 0.28)'
                   : 'none',
-                transition: 'all 0.2s ease'
+                transition: 'all 0.15s ease'
               }}
+              className={activeSidebarTab === 'dashboard' ? '' : 'kyara-nav-link'}
             >
-              <LayoutDashboard style={{ width: '17px', height: '17px', color: activeSidebarTab === 'dashboard' ? '#FFFFFF' : '#64748B' }} />
-              <span>Dashboard</span>
+              <LayoutDashboard style={{ width: '16px', height: '16px', color: activeSidebarTab === 'dashboard' ? '#FFFFFF' : '#3B82F6' }} />
+              <span style={{ flex: 1 }}>Dashboard</span>
+              {activeSidebarTab === 'dashboard' && (
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#FFFFFF' }} />
+              )}
             </button>
 
-            {/* 3D Digital Human Kyara Stage */}
+            {/* 3D Kyara Assistant */}
             <button
               type="button"
               onClick={() => {
@@ -2713,29 +2789,39 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '9px 14px',
-                borderRadius: '99px',
-                background: 'rgba(0, 229, 255, 0.08)',
-                border: '1px solid rgba(0, 229, 255, 0.25)',
-                color: '#0284C7',
-                fontSize: '0.84rem',
+                padding: '8px 12px',
+                borderRadius: '11px',
+                background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.06) 0%, rgba(6, 182, 212, 0.06) 100%)',
+                border: '1px solid rgba(124, 58, 237, 0.2)',
+                color: '#6D28D9',
+                fontSize: '0.82rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 textAlign: 'left',
-                transition: 'all 0.18s ease'
+                transition: 'all 0.15s ease'
               }}
               className="kyara-nav-link"
+              title="Launch 3D Holographic Kyara Interactive Stage"
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Sparkles style={{ width: '16px', height: '16px', color: '#00E5FF' }} />
-                <span>3D Kyara Assistant</span>
+                <Sparkles style={{ width: '15px', height: '15px', color: '#7C3AED' }} />
+                <span>3D Assistant</span>
               </div>
-              <span style={{ fontSize: '0.62rem', background: '#00E5FF', color: '#0F172A', padding: '1px 6px', borderRadius: '99px', fontWeight: 800 }}>
-                FULL 3D
+              <span
+                style={{
+                  fontSize: '0.6rem',
+                  fontWeight: 800,
+                  background: 'linear-gradient(135deg, #7C3AED 0%, #06B6D4 100%)',
+                  color: '#FFFFFF',
+                  padding: '2px 6px',
+                  borderRadius: '6px'
+                }}
+              >
+                3D Stage
               </span>
             </button>
 
-            {/* Daily Reports (Morning Auto-Generated Briefings in Chat) */}
+            {/* Daily Morning Reports */}
             <button
               type="button"
               onClick={() => handleSendMessage('Show daily morning reports')}
@@ -2743,54 +2829,59 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '9px 14px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '11px',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
+                color: 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 textAlign: 'left',
                 transition: 'all 0.15s ease'
               }}
               className="kyara-nav-link"
-              title="Daily Morning Automated Factory Reports"
+              title="Daily Morning Automated Factory Briefings"
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <FileText style={{ width: '16px', height: '16px', color: '#0284C7' }} />
+                <FileText style={{ width: '15px', height: '15px', color: '#0284C7' }} />
                 <span>Daily Reports</span>
               </div>
               <span
                 style={{
                   fontSize: '0.62rem',
-                  background: '#E0F2FE',
-                  color: '#0369A1',
-                  padding: '1px 6px',
-                  borderRadius: '99px',
+                  background: 'rgba(2, 132, 199, 0.1)',
+                  color: '#0284C7',
+                  padding: '2px 6px',
+                  borderRadius: '6px',
                   fontWeight: 700
                 }}
               >
                 Morning
               </span>
             </button>
+          </nav>
 
+          {/* Section 2: FACTORY OPERATIONS */}
+          <div style={{ fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted, #94A3B8)', padding: '14px 8px 6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <span>Factory Operations</span>
+          </div>
+
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             {/* Project */}
             <button
               type="button"
-              onClick={() => {
-                switchToTaskManagement('alltasks');
-              }}
+              onClick={() => switchToTaskManagement('alltasks')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
+                color: 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2798,26 +2889,24 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               }}
               className="kyara-nav-link"
             >
-              <FolderKanban style={{ width: '16px', height: '16px' }} />
+              <FolderKanban style={{ width: '15px', height: '15px', color: '#6366F1' }} />
               <span>Project</span>
             </button>
 
             {/* Task */}
             <button
               type="button"
-              onClick={() => {
-                switchToTaskManagement('mytasks');
-              }}
+              onClick={() => switchToTaskManagement('mytasks')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
+                color: 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2825,7 +2914,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               }}
               className="kyara-nav-link"
             >
-              <CheckSquare style={{ width: '16px', height: '16px' }} />
+              <CheckSquare style={{ width: '15px', height: '15px', color: '#10B981' }} />
               <span>Task</span>
             </button>
 
@@ -2837,12 +2926,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
+                color: 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2850,7 +2939,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               }}
               className="kyara-nav-link"
             >
-              <Sparkles style={{ width: '16px', height: '16px' }} />
+              <Sparkles style={{ width: '15px', height: '15px', color: '#F59E0B' }} />
               <span>AI Models</span>
             </button>
 
@@ -2862,12 +2951,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
+                color: 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2875,7 +2964,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               }}
               className="kyara-nav-link"
             >
-              <CalendarIcon style={{ width: '16px', height: '16px' }} />
+              <CalendarIcon style={{ width: '15px', height: '15px', color: '#EC4899' }} />
               <span>Calendar</span>
             </button>
 
@@ -2887,12 +2976,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
+                color: 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2900,7 +2989,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               }}
               className="kyara-nav-link"
             >
-              <BarChart2 style={{ width: '16px', height: '16px' }} />
+              <BarChart2 style={{ width: '15px', height: '15px', color: '#06B6D4' }} />
               <span>Analytics</span>
             </button>
 
@@ -2912,12 +3001,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
+                padding: '8px 12px',
+                borderRadius: '10px',
                 background: 'transparent',
                 border: 'none',
-                color: '#64748B',
-                fontSize: '0.84rem',
+                color: 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2925,11 +3014,11 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               }}
               className="kyara-nav-link"
             >
-              <FileText style={{ width: '16px', height: '16px' }} />
+              <FileText style={{ width: '15px', height: '15px', color: '#8B5CF6' }} />
               <span>Document</span>
             </button>
 
-            {/* Team / Omnichannel Messenger */}
+            {/* Team */}
             <button
               type="button"
               onClick={() => setActiveSidebarTab(activeSidebarTab === 'team' ? 'dashboard' : 'team')}
@@ -2937,12 +3026,12 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '8px 14px',
-                borderRadius: '99px',
-                background: activeSidebarTab === 'team' ? '#EFF6FF' : 'transparent',
+                padding: '8px 12px',
+                borderRadius: '10px',
+                background: activeSidebarTab === 'team' ? 'rgba(37, 99, 235, 0.1)' : 'transparent',
                 border: 'none',
-                color: activeSidebarTab === 'team' ? '#2563EB' : '#64748B',
-                fontSize: '0.84rem',
+                color: activeSidebarTab === 'team' ? '#2563EB' : 'var(--text-secondary, #475569)',
+                fontSize: '0.82rem',
                 fontWeight: activeSidebarTab === 'team' ? 800 : 600,
                 cursor: 'pointer',
                 textAlign: 'left',
@@ -2951,14 +3040,41 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               className="kyara-nav-link"
               title="View all team channels & direct messages"
             >
-              <Users style={{ width: '16px', height: '16px' }} />
+              <Users style={{ width: '15px', height: '15px', color: '#3B82F6' }} />
               <span>Team</span>
             </button>
           </nav>
         </div>
 
-        {/* Bottom Section: Settings, Help & Switch to Task Management Suite */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '1rem', borderTop: '1px solid #ECEEF2' }}>
+        {/* Footer Section: MD Profile Card, Settings & Switch to Task Suite */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '10px', borderTop: '1px solid var(--border-color, #E2E8F0)' }}>
+          {/* User Status Card */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '9px',
+              padding: '6px 8px',
+              borderRadius: '10px',
+              background: 'var(--bg-input, #F8FAFC)',
+              border: '1px solid var(--border-color, #E2E8F0)'
+            }}
+          >
+            <img
+              src={activeUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+              alt={activeUser?.name}
+              style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-primary, #0F172A)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {activeUser?.name || 'Managing Director'}
+              </div>
+              <div style={{ fontSize: '0.64rem', color: '#10B981', fontWeight: 700 }}>
+                {activeUser?.role || 'MD'} • Online
+              </div>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={() => switchToTaskManagement('settings')}
@@ -2966,23 +3082,23 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
-              padding: '7px 14px',
-              borderRadius: '99px',
+              padding: '7px 12px',
+              borderRadius: '10px',
               background: 'transparent',
               border: 'none',
-              color: '#64748B',
-              fontSize: '0.82rem',
+              color: 'var(--text-secondary, #64748B)',
+              fontSize: '0.8rem',
               fontWeight: 600,
               cursor: 'pointer',
               textAlign: 'left'
             }}
             className="kyara-nav-link"
           >
-            <Settings style={{ width: '16px', height: '16px' }} />
-            <span>Setting</span>
+            <Settings style={{ width: '15px', height: '15px', color: '#64748B' }} />
+            <span>Settings</span>
           </button>
 
-          {/* Prominent Switch to Task Management Button */}
+          {/* Prominent Switch to Task Suite Button */}
           <button
             type="button"
             onClick={() => switchToTaskManagement()}
@@ -2991,22 +3107,23 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '8px 12px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%)',
+              borderRadius: '11px',
+              background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(79, 70, 229, 0.08) 100%)',
               border: '1px solid rgba(37, 99, 235, 0.25)',
               color: '#2563EB',
-              fontSize: '0.74rem',
+              fontSize: '0.78rem',
               fontWeight: 800,
               cursor: 'pointer',
-              transition: 'all 0.18s ease'
+              transition: 'all 0.15s ease'
             }}
+            className="kyara-suite-btn"
             title="Switch to full Task Management Suite"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <CheckSquare style={{ width: '14px', height: '14px' }} />
               <span>Task Suite</span>
             </div>
-            <ArrowRight style={{ width: '12px', height: '12px' }} />
+            <ArrowRight style={{ width: '13px', height: '13px' }} />
           </button>
         </div>
       </aside>

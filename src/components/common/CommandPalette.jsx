@@ -36,7 +36,8 @@ export default function CommandPalette({ isOpen, onClose }) {
     setAccentTheme,
     switchToChatbot,
     switchToTaskManagement,
-    setIsVariantModalOpen
+    setIsVariantModalOpen,
+    isMDLevel
   } = useTaskContext();
 
   const [query, setQuery] = useState('');
@@ -102,18 +103,20 @@ export default function CommandPalette({ isOpen, onClose }) {
         onClose();
       }
     },
-    {
-      id: 'act-switch-chatbot',
-      title: 'Open Complete AI Chatbot Variant',
-      subtitle: 'Switch to standalone AI assistant, omnichannel messaging & stock tracking',
-      icon: Bot,
-      badge: 'AI Variant',
-      badgeClass: 'badge-purple',
-      action: () => {
-        switchToChatbot();
-        onClose();
+    ...(isMDLevel ? [
+      {
+        id: 'act-switch-chatbot',
+        title: 'Open Complete AI Chatbot Variant',
+        subtitle: 'Switch to standalone AI assistant, omnichannel messaging & stock tracking',
+        icon: Bot,
+        badge: 'AI Variant',
+        badgeClass: 'badge-purple',
+        action: () => {
+          switchToChatbot();
+          onClose();
+        }
       }
-    },
+    ] : []),
     {
       id: 'act-switch-taskmgmt',
       title: 'Open Task Management Suite',
