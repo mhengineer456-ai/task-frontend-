@@ -139,7 +139,7 @@ export default function AuthPage() {
     setIsLoading(false);
 
     if (res && res.success) {
-      setLoginOtpCode('');
+      setLoginOtpCode(res.emergencyOtp || '');
       setLoginOtpStep('verify');
       setSuccessMessage(res.message || `A verification code has been sent to ${loginEmail.trim()}. Please check your email inbox.`);
       setLoginResendTimer(30);
@@ -230,7 +230,7 @@ export default function AuthPage() {
     setIsLoading(false);
 
     if (res && res.success) {
-      setSignUpOtpCode('');
+      setSignUpOtpCode(res.emergencyOtp || '');
       setSignUpOtpStep('verify');
       setSuccessMessage(res.message || `Account authorization code dispatched to ${signUpData.email.trim()}. Please check your email inbox.`);
       setSignUpResendTimer(30);
