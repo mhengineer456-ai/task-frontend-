@@ -895,51 +895,107 @@ const formatInlineTokens = (line, isSelf, onImageClick = null, suppressImages = 
   return withBold;
 };
 
-// AI Assistant Suggested Prompts (Apple Intelligence Experience)
-const AI_SUGGESTED_PROMPTS = [
-  {
-    icon: '🧰',
-    title: 'Accessory Storage & Solutions',
-    desc: 'Complete overview of materials, low-stock reorder alerts, weight scale verification, and actionable solutions.',
-    prompt: 'Accessory SQL storage overview and operational solutions'
-  },
-  {
-    icon: '⚖️',
-    title: 'Accessory Weight & Trims',
-    desc: 'Verify gross/tare machine weight, lot trim orders, and piece counts.',
-    prompt: 'Lot 11028 ka weight capture aur accessory data check karo'
-  },
-  {
-    icon: '📦',
-    title: 'Material Stock & Inventory',
-    desc: 'Check inventory stock, threshold alerts, and store rack locations.',
-    prompt: 'Accessory materials stock report'
-  },
-  {
-    icon: '📅',
-    title: 'Help me organize my day.',
-    desc: 'Review pending tasks, high-priority deadlines, and schedule.',
-    prompt: 'Help me organize my day: what are my high priority tasks and upcoming deadlines?'
-  },
-  {
-    icon: '✍️',
-    title: 'Write something for me.',
-    desc: 'Draft executive updates, client replies, or project notes.',
-    prompt: 'Help me draft a clear, professional update to leadership about our production progress.'
-  },
-  {
-    icon: '🧠',
-    title: 'Explain something complex.',
-    desc: 'Break down lot tracking, cutting workflows, or SLA rules.',
-    prompt: 'Explain the complete lifecycle of our production lot orders from cutting to packaging.'
-  },
-  {
-    icon: '💡',
-    title: 'Help me brainstorm ideas.',
-    desc: 'Generate strategies to reduce bottlenecks and boost velocity.',
-    prompt: 'Help me brainstorm practical strategies to optimize supervisor turnaround times and resolve overdue tasks.'
-  }
-];
+// AI Assistant Suggested Prompts (Apple Intelligence Experience) by Mode
+const AI_SUGGESTED_PROMPTS_BY_MODE = {
+  production: [
+    {
+      icon: '❄️',
+      title: 'Winter Pipeline Pendency',
+      desc: 'Active winter WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut orders).',
+      prompt: 'Winter pipeline pendency'
+    },
+    {
+      icon: '☀️',
+      title: 'Summer Pipeline Pendency',
+      desc: 'Active summer WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut orders).',
+      prompt: 'Summer pipeline pendency'
+    },
+    {
+      icon: '✂️',
+      title: 'Live Cutting Status',
+      desc: 'Cut vs Pending summary across factory floor.',
+      prompt: 'Check live lot cutting status'
+    },
+    {
+      icon: '⏳',
+      title: 'Uncut Lots Queue',
+      desc: 'Queue of lots awaiting cutting floor allocation.',
+      prompt: 'Uncut lots pending in cutting department'
+    },
+    {
+      icon: '🧵',
+      title: 'Active Stitching Supervisors',
+      desc: 'Running lots allocated to stitching line supervisors.',
+      prompt: 'Active stitching supervisors running lots'
+    },
+    {
+      icon: '📊',
+      title: 'Floor WIP Summary',
+      desc: 'Active work-in-progress summary across all factory lines.',
+      prompt: 'WIP production status of current lots'
+    }
+  ],
+  accessory: [
+    {
+      icon: '🧰',
+      title: 'Accessory Storage & Solutions',
+      desc: 'Complete overview of materials, low-stock reorder alerts, weight scale verification, and actionable solutions.',
+      prompt: 'Accessory SQL storage overview and operational solutions'
+    },
+    {
+      icon: '⚖️',
+      title: 'Accessory Weight & Trims',
+      desc: 'Verify gross/tare machine weight, lot trim orders, and piece counts.',
+      prompt: 'Lot 11028 ka weight capture aur accessory data check karo'
+    },
+    {
+      icon: '📦',
+      title: 'Material Stock & Inventory',
+      desc: 'Check inventory stock, threshold alerts, and store rack locations.',
+      prompt: 'Accessory materials stock report'
+    }
+  ],
+  auto: [
+    {
+      icon: '❄️',
+      title: 'Winter Pipeline Pendency',
+      desc: 'Active winter WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut).',
+      prompt: 'Winter pipeline pendency'
+    },
+    {
+      icon: '☀️',
+      title: 'Summer Pipeline Pendency',
+      desc: 'Active summer WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut).',
+      prompt: 'Summer pipeline pendency'
+    },
+    {
+      icon: '✂️',
+      title: 'Live Cutting Status',
+      desc: 'Cut vs Pending summary across factory floor.',
+      prompt: 'Check live lot cutting status'
+    },
+    {
+      icon: '🧰',
+      title: 'Accessory Storage & Solutions',
+      desc: 'Complete overview of materials, low-stock reorder alerts, weight scale verification.',
+      prompt: 'Accessory SQL storage overview and operational solutions'
+    },
+    {
+      icon: '📅',
+      title: 'Help me organize my day.',
+      desc: 'Review pending tasks, high-priority deadlines, and schedule.',
+      prompt: 'Help me organize my day: what are my high priority tasks and upcoming deadlines?'
+    },
+    {
+      icon: '✍️',
+      title: 'Write something for me.',
+      desc: 'Draft executive updates, client replies, or project notes.',
+      prompt: 'Help me draft a clear, professional update to leadership about our production progress.'
+    }
+  ]
+};
+
+const AI_SUGGESTED_PROMPTS = AI_SUGGESTED_PROMPTS_BY_MODE.auto;
 
 
 // macOS-style code block with traffic lights and copy button
@@ -1636,6 +1692,7 @@ export default function ChatView() {
   };
 
   const messagesContainerRef = useRef(null);
+  const scrollRafRef = useRef(null);
   const isAutoScrollEnabled = useRef(true);
   const messagesEndRef = useRef(null);
   const typingTimerRef = useRef(null);
@@ -1767,33 +1824,37 @@ export default function ChatView() {
     }
   };
 
-  const handleScroll = async () => {
-    if (!messagesContainerRef.current) return;
-    const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
-    const nearBottom = scrollHeight - scrollTop - clientHeight < 120;
-    isAutoScrollEnabled.current = nearBottom;
-    setIsAtBottom(nearBottom);
+  const handleScroll = () => {
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = requestAnimationFrame(async () => {
+      scrollRafRef.current = null;
+      if (!messagesContainerRef.current) return;
+      const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
+      const nearBottom = scrollHeight - scrollTop - clientHeight < 120;
+      isAutoScrollEnabled.current = nearBottom;
+      setIsAtBottom(prev => (prev !== nearBottom ? nearBottom : prev));
 
-    // WhatsApp-style Reverse Infinite Scroll: Load older messages when scrolling to top (scrollTop < 70)
-    const pagination = chatPagination[activeChannelId] || {};
-    if (scrollTop < 70 && pagination.hasMore && !pagination.isLoadingMore && !isPrependingRef.current) {
-      isPrependingRef.current = true;
-      const prevScrollHeight = scrollHeight;
-      const prevScrollTop = scrollTop;
+      // WhatsApp-style Reverse Infinite Scroll: Load older messages when scrolling to top (scrollTop < 70)
+      const pagination = chatPagination[activeChannelId] || {};
+      if (scrollTop < 70 && pagination.hasMore && !pagination.isLoadingMore && !isPrependingRef.current) {
+        isPrependingRef.current = true;
+        const prevScrollHeight = scrollHeight;
+        const prevScrollTop = scrollTop;
 
-      await loadMoreMessages(activeChannelId);
+        await loadMoreMessages(activeChannelId);
 
-      // Preserve exact scroll position so user doesn't jump
-      requestAnimationFrame(() => {
-        if (messagesContainerRef.current) {
-          const newScrollHeight = messagesContainerRef.current.scrollHeight;
-          messagesContainerRef.current.scrollTop = newScrollHeight - prevScrollHeight + prevScrollTop;
-        }
-        setTimeout(() => {
-          isPrependingRef.current = false;
-        }, 120);
-      });
-    }
+        // Preserve exact scroll position so user doesn't jump
+        requestAnimationFrame(() => {
+          if (messagesContainerRef.current) {
+            const newScrollHeight = messagesContainerRef.current.scrollHeight;
+            messagesContainerRef.current.scrollTop = newScrollHeight - prevScrollHeight + prevScrollTop;
+          }
+          setTimeout(() => {
+            isPrependingRef.current = false;
+          }, 120);
+        });
+      }
+    });
   };
 
   const handleLoadMoreManual = async () => {
@@ -2828,7 +2889,9 @@ export default function ChatView() {
             flexDirection: 'column',
             gap: '0.65rem',
             padding: '0.85rem 0.85rem',
-            scrollBehavior: 'smooth'
+            transform: 'translateZ(0)',
+            willChange: 'scroll-position',
+            contain: 'content'
           }}
         >
           {/* Pagination Header */}
@@ -2888,7 +2951,7 @@ export default function ChatView() {
                 </div>
 
                 <div className="ai-prompt-grid">
-                  {AI_SUGGESTED_PROMPTS.map((item, idx) => (
+                  {(AI_SUGGESTED_PROMPTS_BY_MODE[aiQueryMode] || AI_SUGGESTED_PROMPTS_BY_MODE.auto).map((item, idx) => (
                     <div
                       key={idx}
                       className="ai-prompt-card"
@@ -4253,6 +4316,144 @@ export default function ChatView() {
                   {aiQueryMode === 'accessory' && <span style={{ color: '#8b5cf6' }}>● Accessory Mode Active</span>}
                   {aiQueryMode === 'auto' && <span style={{ color: '#0284c7' }}>● Hybrid Auto Mode</span>}
                 </div>
+
+                {/* Production Quick Shortcuts Bar */}
+                {aiQueryMode === 'production' && (
+                  <div
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      paddingTop: '6px',
+                      marginTop: '4px',
+                      borderTop: '1px dashed #dcfce7',
+                      overflowX: 'auto',
+                      scrollbarWidth: 'none'
+                    }}
+                  >
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#15803d', flexShrink: 0 }}>
+                      Shortcuts:
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Winter pipeline pendency')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#ecfdf5',
+                        color: '#065f46',
+                        border: '1.5px solid #6ee7b7',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(16, 185, 129, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Winter Active Pipeline Pendency Audit (Cutting Excluded)"
+                    >
+                      <span>❄️ Winter Pipeline</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Summer pipeline pendency')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fffbeb',
+                        color: '#92400e',
+                        border: '1.5px solid #fde68a',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(245, 158, 11, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Summer Active Pipeline Pendency Audit (Cutting Excluded)"
+                    >
+                      <span>☀️ Summer Pipeline</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Check live lot cutting status')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '3px 10px',
+                        borderRadius: '99px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        background: '#f8fafc',
+                        color: '#334155',
+                        border: '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Check cut vs uncut lots across factory floor"
+                    >
+                      <span>✂️ Live Cutting</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Uncut lots pending in cutting department')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '3px 10px',
+                        borderRadius: '99px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        background: '#f8fafc',
+                        color: '#334155',
+                        border: '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Uncut lots queue"
+                    >
+                      <span>⏳ Uncut Queue</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Active stitching supervisors running lots')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '3px 10px',
+                        borderRadius: '99px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        background: '#f8fafc',
+                        color: '#334155',
+                        border: '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Active stitching supervisors running lots"
+                    >
+                      <span>🧵 Supervisors</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

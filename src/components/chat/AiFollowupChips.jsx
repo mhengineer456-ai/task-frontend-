@@ -43,10 +43,11 @@ export default function AiFollowupChips({
     }
 
     // 2. Production & Cutting floor context
-    if (lower.includes('cutting') || lower.includes('lot') || lower.includes('job order') || lower.includes('wip')) {
+    if (lower.includes('cutting') || lower.includes('lot') || lower.includes('job order') || lower.includes('wip') || lower.includes('pipeline')) {
+      list.push({ text: 'Winter pipeline pendency' });
+      list.push({ text: 'Summer pipeline pendency' });
       list.push({ text: 'WIP production status of current lots' });
-      list.push({ text: 'Filter lots pending barcode sticker printing' });
-      list.push({ text: 'Overall cutting floor daily efficiency summary' });
+      list.push({ text: 'Check live lot cutting status' });
       return list;
     }
 

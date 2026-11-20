@@ -447,7 +447,7 @@ export const TaskProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     if (typeof window === 'undefined') return false;
     const token = localStorage.getItem('taskpulse_auth_token');
-    return Boolean(token && safeGetLocalStorage('taskpulse_is_authenticated', false));
+    return Boolean(token);
   });
 
   // Verify active JWT session with backend on initial boot
@@ -470,13 +470,21 @@ export const TaskProvider = ({ children }) => {
             const exists = prev.some(u => u.id === res.user.id);
             return exists ? prev.map(u => u.id === res.user.id ? res.user : u) : [res.user, ...prev];
           });
-        } else {
+        } else if (res && (res.status === 401 || res.statusCode === 401) && res.error && (res.error.includes('Expired') || res.error.includes('Invalid Token'))) {
+          // Only log out if backend explicitly reports expired JWT token
           logout();
+        } else {
+          // Graceful persistence: Keep user logged in with their local JWT token
+          setIsAuthenticated(true);
+          safeSetLocalStorage('taskpulse_is_authenticated', true);
         }
       } catch (err) {
         console.warn('Session verification notice:', err.message);
-        if (err.message && (err.message.includes('401') || err.message.includes('403') || err.message.includes('404'))) {
+        if (err.message && err.message.includes('401') && (err.message.includes('Expired') || err.message.includes('Invalid Token'))) {
           logout();
+        } else {
+          // Transient network issue or server restart: maintain active session
+          setIsAuthenticated(true);
         }
       }
     };

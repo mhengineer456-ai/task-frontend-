@@ -46,7 +46,6 @@ import KyaraAiChatbotView from './components/chat/KyaraAiChatbotView';
 import KyaraHolographicModal from './components/chat/KyaraHolographicModal';
 import DigitalHumanDesktopView from './components/desktop/DigitalHumanDesktopView';
 import VariantSwitcherModal from './components/common/VariantSwitcherModal';
-import InactivitySecurityGuard from './components/common/InactivitySecurityGuard';
 
 function MainLayout() {
   const {
@@ -413,7 +412,6 @@ function AppContent() {
 
   return (
     <CallProvider activeUser={activeUser}>
-      <InactivitySecurityGuard />
       <MainLayout />
       <CallOverlayModal />
     </CallProvider>

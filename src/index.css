@@ -761,6 +761,10 @@ a {
   max-height: calc(100vh - 68px) !important;
 }
 
+.chat-messages-feed {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(2, 132, 199, 0.4) transparent;
+}
 .chat-messages-feed::-webkit-scrollbar {
   width: 7px;
 }
@@ -768,11 +772,13 @@ a {
   background: transparent;
 }
 .chat-messages-feed::-webkit-scrollbar-thumb {
-  background: rgba(2, 132, 199, 0.35);
+  background: rgba(2, 132, 199, 0.4);
   border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
 }
 .chat-messages-feed::-webkit-scrollbar-thumb:hover {
-  background: rgba(2, 132, 199, 0.7);
+  background: rgba(2, 132, 199, 0.75);
 }
 
 .overflow-y-auto {

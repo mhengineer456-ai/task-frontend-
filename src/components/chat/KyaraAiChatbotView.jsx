@@ -162,6 +162,16 @@ export const MODE_SUGGESTED_PROMPTS = {
   ],
   production: [
     {
+      title: '❄️ Winter Pipeline',
+      desc: 'Active winter WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut)',
+      prompt: 'Winter pipeline pendency'
+    },
+    {
+      title: '☀️ Summer Pipeline',
+      desc: 'Active summer WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut)',
+      prompt: 'Summer pipeline pendency'
+    },
+    {
       title: 'Live Cutting Status',
       desc: 'Cut vs Pending summary across factory floor',
       prompt: 'Check live lot cutting status'
@@ -225,6 +235,16 @@ export const MODE_SUGGESTED_PROMPTS = {
     }
   ],
   auto: [
+    {
+      title: '❄️ Winter Pipeline',
+      desc: 'Active winter WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut)',
+      prompt: 'Winter pipeline pendency'
+    },
+    {
+      title: '☀️ Summer Pipeline',
+      desc: 'Active summer WIP pipeline audit (Embroidery, Stitching, Packing, Godown • Excludes uncut)',
+      prompt: 'Summer pipeline pendency'
+    },
     {
       title: 'Barcode Done • Zero Dispatch',
       desc: 'Barcode printed lots with 0 dispatch in dispatch bill items',
@@ -538,10 +558,16 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
     return () => clearInterval(interval);
   }, [isAiTyping]);
 
+  const chatScrollRafRef = useRef(null);
   const handleChatScroll = (e) => {
     const el = e.currentTarget;
-    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    isAutoScrollAllowed.current = distanceToBottom < 140;
+    if (chatScrollRafRef.current) return;
+    chatScrollRafRef.current = requestAnimationFrame(() => {
+      chatScrollRafRef.current = null;
+      if (!el) return;
+      const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      isAutoScrollAllowed.current = distanceToBottom < 140;
+    });
   };
 
   const scrollToBottom = (behavior = 'smooth') => {
@@ -3765,14 +3791,20 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 <div
                   ref={chatStreamRef}
                   onScroll={handleChatScroll}
+                  className="chat-messages-feed kyara-chat-feed"
                   style={{
                     flex: 1,
                     overflowY: 'auto',
+                    overscrollBehavior: 'contain',
+                    WebkitOverflowScrolling: 'touch',
                     padding: '10px 24px',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '14px',
-                    position: 'relative'
+                    position: 'relative',
+                    transform: 'translateZ(0)',
+                    willChange: 'scroll-position',
+                    contain: 'content'
                   }}
                 >
                   {/* High-Tech 3D Neural Link Status Banner */}
@@ -3964,7 +3996,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
 
                     return (
                       <div
-                        key={msg.id || `msg-${Math.random()}`}
+                        key={msg.id || msg._id || `msg-${idx}-${msg.timestamp || 'k'}`}
                         style={{
                           display: 'flex',
                           alignItems: 'flex-start',
