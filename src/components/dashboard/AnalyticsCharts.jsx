@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 
 const PRIORITY_COLORS = {
-  Low: '#94a3b8',
+  Low: '#5c88c6ff',
   Normal: '#0284c7',
   High: '#f59e0b',
   Urgent: '#f97316',
