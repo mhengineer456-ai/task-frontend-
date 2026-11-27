@@ -70,6 +70,11 @@ export const KYARA_AVATAR = '/kyara-avatar.png';
 export const MODE_SUGGESTED_PROMPTS = {
   dispatch: [
     {
+      title: 'Lot Balance Stock & Buyer Parties',
+      desc: 'Packed pcs, dispatched pcs, godown balance & party dispatch breakdown',
+      prompt: '11860 balance stock'
+    },
+    {
       title: 'Barcode Done • Zero Dispatch',
       desc: 'Barcode printed / packed lots with 0 dispatch in dispatch bill items',
       prompt: 'THIS MUCH LOT HAVING BARCODE WILL PRINT OR WE SAY PACKED , BUT IN DISPATCH BILL ITEMS SHEET WE DONT DO ANY SINGLE DISPATCH OF THAT LOT'

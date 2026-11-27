@@ -22,18 +22,30 @@ import {
 
 export default function KyaraDispatchModal({ onClose, onAskKyara }) {
   const [data, setData] = useState({ stats: {}, bills: [], drivers: [] });
+  const [lotStock, setLotStock] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDateFilter, setSelectedDateFilter] = useState('today'); // 'today' | 'yesterday' | 'all'
   const [expandedBillNo, setExpandedBillNo] = useState(null);
 
-  const fetchDispatchData = async () => {
+  const fetchDispatchData = async (query = '') => {
     try {
       setIsLoading(true);
-      const res = await fetch('/api/sheets/dispatch');
+      const lotMatch = query.match(/\b(\d{3,7})\b/);
+      const url = lotMatch
+        ? `/api/sheets/dispatch?lot=${lotMatch[1]}`
+        : '/api/sheets/dispatch';
+
+      const res = await fetch(url);
       if (res.ok) {
         const json = await res.json();
         setData(json);
+        if (json.lotStock) {
+          setLotStock(json.lotStock);
+          setSelectedDateFilter('all');
+        } else if (!lotMatch) {
+          setLotStock(null);
+        }
         // Automatically expand the first bill if available
         if (json.bills && json.bills.length > 0) {
           setExpandedBillNo(json.bills[0].billNumber);
@@ -47,8 +59,21 @@ export default function KyaraDispatchModal({ onClose, onAskKyara }) {
   };
 
   useEffect(() => {
-    fetchDispatchData();
+    fetchDispatchData('');
   }, []);
+
+  // Debounced search when lot query is entered
+  useEffect(() => {
+    const lotMatch = searchQuery.match(/\b(\d{3,7})\b/);
+    if (lotMatch) {
+      const handler = setTimeout(() => {
+        fetchDispatchData(searchQuery);
+      }, 250);
+      return () => clearTimeout(handler);
+    } else if (lotStock) {
+      setLotStock(null);
+    }
+  }, [searchQuery]);
 
   const stats = data.stats || {};
   const bills = data.bills || [];
@@ -56,7 +81,19 @@ export default function KyaraDispatchModal({ onClose, onAskKyara }) {
 
   // Filter bills based on search query and date tab
   const filteredBills = useMemo(() => {
+    const lotMatch = searchQuery.match(/\b(\d{3,7})\b/);
+    const cleanLot = lotMatch ? lotMatch[1] : '';
+
     return bills.filter(b => {
+      // If a lot is searched and lotStock exists, prioritize matching lot items across all dates
+      if (lotStock && cleanLot) {
+        const hasLot = (b.items || []).some(it =>
+          String(it.lotNumber || '').includes(cleanLot) ||
+          String(it.barcode || '').includes(cleanLot)
+        );
+        return hasLot;
+      }
+
       // Date tab filter
       if (selectedDateFilter === 'today') {
         const isToday = b.billDate === stats.todayDateStr || b.createdDate?.startsWith('2026-11-17');
@@ -72,18 +109,21 @@ export default function KyaraDispatchModal({ onClose, onAskKyara }) {
         const matchesBillNo = (b.billNumber || '').toLowerCase().includes(q);
         const matchesParty = (b.partyName || '').toLowerCase().includes(q);
         const matchesPrepared = (b.preparedBy || '').toLowerCase().includes(q);
-        const matchesItems = (b.items || []).some(it =>
-          (it.lotNumber || '').toLowerCase().includes(q) ||
-          (it.brand || '').toLowerCase().includes(q) ||
-          (it.barcode || '').toLowerCase().includes(q) ||
-          (it.itemName || '').toLowerCase().includes(q)
-        );
+        const matchesItems = (b.items || []).some(it => {
+          const itLot = String(it.lotNumber || '').toLowerCase();
+          const itBc = String(it.barcode || '').toLowerCase();
+          if (cleanLot && (itLot.includes(cleanLot) || itBc.includes(cleanLot))) return true;
+          return itLot.includes(q) ||
+            (it.brand || '').toLowerCase().includes(q) ||
+            itBc.includes(q) ||
+            (it.itemName || '').toLowerCase().includes(q);
+        });
         return matchesBillNo || matchesParty || matchesPrepared || matchesItems;
       }
 
       return true;
     });
-  }, [bills, selectedDateFilter, searchQuery, stats]);
+  }, [bills, selectedDateFilter, searchQuery, stats, lotStock]);
 
   const handleAskKyaraForBill = (billNumber, partyName) => {
     if (onAskKyara) {
@@ -432,6 +472,255 @@ export default function KyaraDispatchModal({ onClose, onAskKyara }) {
             background: '#F8FAFC'
           }}
         >
+          {/* Active Lot Stock Balance Intelligence Card */}
+          {lotStock && (
+            <div
+              style={{
+                background: 'linear-gradient(145deg, #0F172A 0%, #1E293B 100%)',
+                borderRadius: '16px',
+                padding: '16px 20px',
+                color: '#FFFFFF',
+                border: '1px solid rgba(0, 229, 255, 0.35)',
+                boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.4), 0 0 15px rgba(0, 229, 255, 0.15)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+                marginBottom: '4px'
+              }}
+            >
+              {/* Card Header: Lot No, Brand, Style, Status Badge & Ask Kyara */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      background: 'linear-gradient(135deg, #0284C7 0%, #00E5FF 100%)',
+                      color: '#0F172A',
+                      padding: '5px 12px',
+                      borderRadius: '10px',
+                      fontWeight: 900,
+                      fontSize: '0.88rem',
+                      letterSpacing: '0.04em',
+                      fontFamily: 'monospace',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <Layers style={{ width: '15px', height: '15px' }} />
+                    <span>LOT {lotStock.lotNumber}</span>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '1rem', fontWeight: 800, color: '#F8FAFC' }}>
+                        {lotStock.brand}
+                      </span>
+                      <span style={{ color: '#94A3B8' }}>•</span>
+                      <span style={{ fontSize: '0.9rem', color: '#E2E8F0', fontWeight: 600 }}>
+                        {lotStock.garment} {lotStock.style ? `(${lotStock.style})` : ''}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: '#94A3B8', marginTop: '2px' }}>
+                      Packing Supervisor: <strong style={{ color: '#CBD5E1' }}>{lotStock.packingSupervisor}</strong> • Date: <strong style={{ color: '#CBD5E1' }}>{lotStock.packingDate}</strong> • Barcode: <code style={{ color: '#38BDF8' }}>{lotStock.barcode}</code>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span
+                    style={{
+                      padding: '4px 12px',
+                      borderRadius: '99px',
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      background: lotStock.pendingStock > 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(56, 189, 248, 0.2)',
+                      color: lotStock.pendingStock > 0 ? '#34D399' : '#38BDF8',
+                      border: lotStock.pendingStock > 0 ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(56, 189, 248, 0.4)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px'
+                    }}
+                  >
+                    <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: lotStock.pendingStock > 0 ? '#10B981' : '#38BDF8' }}></span>
+                    <span>{lotStock.pendingStock > 0 ? `${lotStock.pendingStock.toLocaleString('en-IN')} Pcs In Stock` : '100% Dispatched'}</span>
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => handleAskKyaraForLot(lotStock.lotNumber)}
+                    style={{
+                      background: 'linear-gradient(135deg, #0284C7 0%, #00E5FF 100%)',
+                      color: '#0F172A',
+                      border: 'none',
+                      borderRadius: '9px',
+                      padding: '6px 12px',
+                      fontSize: '0.75rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      boxShadow: '0 2px 8px rgba(0, 229, 255, 0.3)'
+                    }}
+                    title="Ask Kyara AI about this Lot"
+                  >
+                    <Sparkles style={{ width: '13px', height: '13px' }} />
+                    <span>Ask Kyara</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 3 Prominent Stat Cards in Row */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  gap: '12px',
+                  padding: '12px 14px',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(255, 255, 255, 0.08)'
+                }}
+              >
+                {/* 1. Total Packed Pcs */}
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600 }}>
+                    <Package style={{ width: '13px', height: '13px', color: '#38BDF8' }} />
+                    <span>Total Packed Pcs</span>
+                  </div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FFFFFF', marginTop: '4px' }}>
+                    {(lotStock.totalPacked || 0).toLocaleString('en-IN')} <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8' }}>Pcs</span>
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: '#38BDF8', fontWeight: 600, marginTop: '2px' }}>
+                    Live Barcode Finishing Sheet
+                  </div>
+                </div>
+
+                {/* 2. Total Dispatched Pcs */}
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600 }}>
+                    <Truck style={{ width: '13px', height: '13px', color: '#F59E0B' }} />
+                    <span>Total Dispatched Pcs</span>
+                  </div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#FDE047', marginTop: '4px' }}>
+                    {(lotStock.totalDispatched || 0).toLocaleString('en-IN')} <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8' }}>Pcs</span>
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: '#F59E0B', fontWeight: 600, marginTop: '2px' }}>
+                    Across {lotStock.partyBreakdown?.length || 0} client parties
+                  </div>
+                </div>
+
+                {/* 3. Total Pending in Stock */}
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: '#94A3B8', fontWeight: 600 }}>
+                    <Building style={{ width: '13px', height: '13px', color: '#10B981' }} />
+                    <span>Total Pending in Stock</span>
+                  </div>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 900, color: lotStock.pendingStock > 0 ? '#34D399' : '#94A3B8', marginTop: '4px' }}>
+                    {(lotStock.pendingStock || 0).toLocaleString('en-IN')} <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8' }}>{lotStock.pendingStock === 1 ? 'Pc' : 'Pcs'}</span>
+                  </div>
+                  <div style={{ fontSize: '0.68rem', color: lotStock.pendingStock > 0 ? '#34D399' : '#94A3B8', fontWeight: 600, marginTop: '2px' }}>
+                    {lotStock.pendingStock > 0 ? 'Available in Factory Godown' : 'Fully Dispatched (0 Godown Balance)'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Dispatched Parties Breakdown Section */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#CBD5E1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <User style={{ width: '13px', height: '13px', color: '#00E5FF' }} />
+                  <span>This Lot Dispatched To Following Parties ({lotStock.partyBreakdown?.length || 0} Parties):</span>
+                </div>
+
+                {lotStock.partyBreakdown && lotStock.partyBreakdown.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {lotStock.partyBreakdown.map((p, idx) => {
+                      const pct = lotStock.totalDispatched > 0 ? ((p.totalQty / lotStock.totalDispatched) * 100).toFixed(1) : '0';
+                      const billInfo = p.bills?.map(b => `${b.billNo} (${b.billDate})`).join(', ');
+                      const primaryBillNo = p.bills?.[0]?.billNo;
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            background: 'rgba(255, 255, 255, 0.04)',
+                            borderRadius: '10px',
+                            padding: '8px 12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '12px',
+                            border: '1px solid rgba(255, 255, 255, 0.06)'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <span
+                              style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                background: 'rgba(0, 229, 255, 0.15)',
+                                color: '#00E5FF',
+                                fontSize: '0.7rem',
+                                fontWeight: 800,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}
+                            >
+                              {idx + 1}
+                            </span>
+                            <div>
+                              <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#FFFFFF' }}>
+                                {p.party}
+                              </span>
+                              <div style={{ fontSize: '0.7rem', color: '#94A3B8', marginTop: '1px' }}>
+                                Bills: <span style={{ color: '#38BDF8', fontFamily: 'monospace' }}>{billInfo || '-'}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontSize: '0.85rem', fontWeight: 900, color: '#FDE047' }}>
+                                {p.totalQty.toLocaleString('en-IN')} Pcs
+                              </div>
+                              <div style={{ fontSize: '0.65rem', color: '#94A3B8' }}>
+                                {pct}% of dispatch
+                              </div>
+                            </div>
+
+                            {primaryBillNo && (
+                              <button
+                                type="button"
+                                onClick={() => setExpandedBillNo(primaryBillNo)}
+                                style={{
+                                  background: 'rgba(255, 255, 255, 0.1)',
+                                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                                  borderRadius: '6px',
+                                  color: '#FFFFFF',
+                                  padding: '4px 8px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer'
+                                }}
+                                title="Expand Bill Details Below"
+                              >
+                                View Bill
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '8px', fontSize: '0.75rem', color: '#94A3B8' }}>
+                    Abhi tak is lot ka koi bhi dispatch bill generate nahi hua hai. Poora maal godown mein pending stock hai.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {isLoading ? (
             <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748B' }}>
               <RefreshCw style={{ width: '28px', height: '28px', animation: 'spin 1s linear infinite', margin: '0 auto 10px auto', color: '#0284C7' }} />
