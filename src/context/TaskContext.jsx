@@ -3080,6 +3080,8 @@ export const TaskProvider = ({ children }) => {
             }, ...prev];
           });
         }
+      } else if (res && !res.success && res.error) {
+        replyText = `⚠️ ${res.error}`;
       }
     } catch (err) {
       console.warn('AI Assistant service call error:', err);
