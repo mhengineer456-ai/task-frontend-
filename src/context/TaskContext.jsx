@@ -1183,9 +1183,11 @@ export const TaskProvider = ({ children }) => {
       chatService.getMessages(activeChannelId, { days: 3, limit: 30, userId: activeUser?.id })
         .then(res => {
           if (res && res.success && Array.isArray(res.messages)) {
+            const isAi = activeChannelId === 'chan-ai' || activeChannelId.startsWith('chan-ai-');
+            const msgs = isAi && res.messages.length > 10 ? res.messages.slice(-10) : res.messages;
             setChatMessages(prev => ({
               ...prev,
-              [activeChannelId]: res.messages
+              [activeChannelId]: msgs
             }));
             setChatPagination(prev => ({
               ...prev,
@@ -2584,33 +2586,23 @@ export const TaskProvider = ({ children }) => {
     let prevHistoryForContext = [];
 
     if (isAiTarget) {
-      // Auto-Delete Previous Chat: When user asks any question after Kyara response was given,
-      // automatically delete previous chat messages from view and backend so only the current exchange remains!
+      // Retain last 10 messages for conversational context without auto-deleting!
       const currentList = chatMessages[channelId] || [];
-      const hasAiResponse = currentList.some(m => m.isAi || m.senderId === 'pulse-bot' || m.senderName === 'Kyara AI');
-
-      if (hasAiResponse && currentList.length > 0) {
-        // 1. Capture previous exchange so AI query engine still understands conversational follow-ups
-        prevHistoryForContext = currentList.map(m => ({
-          role: (m.isAi || m.senderId === 'pulse-bot' || m.senderName === 'Kyara AI') ? 'assistant' : 'user',
-          content: m.text || ''
-        }));
-
-        // 2. Clear out older messages from backend database
-        chatService.clearChannelMessages(channelId).catch(err => {
-          console.warn('Auto-clear previous chat notice:', err);
-        });
-      }
+      prevHistoryForContext = currentList.slice(-10).map(m => ({
+        role: (m.isAi || m.senderId === 'pulse-bot' || m.senderName === 'Kyara AI') ? 'assistant' : 'user',
+        content: m.text || ''
+      }));
     }
 
     setChatMessages(prev => {
       const existingList = prev[channelId] || [];
-      const hasAiResponse = isAiTarget && existingList.some(m => m.isAi || m.senderId === 'pulse-bot' || m.senderName === 'Kyara AI');
-      // If Kyara response was already given, wipe out previous chat and display only the new question!
-      const baseList = hasAiResponse ? [] : existingList;
+      const updatedList = [...existingList, newMsg];
+      // Keep up to the last 10 messages in the chat view until user manually clears the chat
+      const maxMsgs = isAiTarget ? 10 : 50;
+      const baseList = updatedList.length > maxMsgs ? updatedList.slice(-maxMsgs) : updatedList;
       return {
         ...prev,
-        [channelId]: [...baseList, newMsg]
+        [channelId]: baseList
       };
     });
 
@@ -3203,9 +3195,13 @@ export const TaskProvider = ({ children }) => {
     setChatMessages(prev => {
       const list = prev[resolvedChannelId] || [];
       if (list.some(m => m.id === aiMsg.id)) return prev;
+      const isAi = resolvedChannelId === 'chan-ai' || resolvedChannelId.startsWith('chan-ai-');
+      const updated = [...list, aiMsg];
+      const maxMsgs = isAi ? 10 : 50;
+      const trimmed = updated.length > maxMsgs ? updated.slice(-maxMsgs) : updated;
       return {
         ...prev,
-        [resolvedChannelId]: [...list, aiMsg]
+        [resolvedChannelId]: trimmed
       };
     });
   };
