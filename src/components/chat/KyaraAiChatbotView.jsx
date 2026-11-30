@@ -239,6 +239,53 @@ export const MODE_SUGGESTED_PROMPTS = {
       prompt: 'Accessory materials stock report'
     }
   ],
+  dyeing: [
+    {
+      title: 'Dyeing Pending Stock',
+      desc: 'Overall fabric JW pending stock, rolls & dyer summary',
+      prompt: 'Dyeing pending stock summary'
+    },
+    {
+      title: 'Arjun Dyeing Stock',
+      desc: 'Active fabric lots and balance rolls with Arjun',
+      prompt: 'Arjun dyeing pending stock'
+    },
+    {
+      title: 'Jupiter Dyeing Stock',
+      desc: 'Active fabric lots and balance rolls with Jupiter',
+      prompt: 'Jupiter dyeing stock'
+    },
+    {
+      title: 'Megaline Dyeing House',
+      desc: 'Active fabric lots and balance rolls with Megaline Dyeing',
+      prompt: 'Megaline Dyeing pending lots'
+    },
+    {
+      title: 'Black Shade Dyeing',
+      desc: 'All fabric lots issued in Black shade pending in dyeing',
+      prompt: 'Black shade dyeing stock'
+    },
+    {
+      title: 'Navy Shade Dyeing',
+      desc: 'All fabric lots issued in Navy shade pending in dyeing',
+      prompt: 'Navy shade dyeing stock'
+    },
+    {
+      title: 'Lycra Sinker Pendency',
+      desc: 'Lycra Sinker fabric pending return from mills',
+      prompt: 'Lycra Sinker dyeing pendency'
+    },
+    {
+      title: 'Lycra Matty Pendency',
+      desc: 'Lycra Matty fabric pending return from mills',
+      prompt: 'Lycra Matty dyeing pendency'
+    },
+    {
+      title: 'Top Dyeing Mills',
+      desc: 'Rank all processing houses by pending fabric weight and rolls',
+      prompt: 'Top dyeing parties / mills'
+    }
+  ],
   auto: [
     {
       title: '❄️ Winter Pipeline',
@@ -1446,6 +1493,28 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 title="Dispatch Bills, Staging & Vehicle Gatepass Hub"
               >
                 <span>Dispatch Data</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => changeAiQueryMode && changeAiQueryMode('dyeing')}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '99px',
+                  border: '1px solid',
+                  borderColor: aiQueryMode === 'dyeing' ? '#EC4899' : '#E2E8F0',
+                  background: aiQueryMode === 'dyeing' ? '#FCE7F3' : '#FFFFFF',
+                  color: aiQueryMode === 'dyeing' ? '#BE185D' : '#64748B',
+                  fontSize: '0.68rem',
+                  fontWeight: aiQueryMode === 'dyeing' ? 800 : 600,
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+                title="Fabric Dyeing & Processing Job Work Hub"
+              >
+                <span>Dyeing Data</span>
               </button>
             </div>
 
@@ -4167,7 +4236,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748B', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Sparkles style={{ width: '12px', height: '12px', color: aiQueryMode === 'production' ? '#16A34A' : aiQueryMode === 'accessory' ? '#8B5CF6' : '#0284C7' }} />
+                        <Sparkles style={{ width: '12px', height: '12px', color: aiQueryMode === 'production' ? '#16A34A' : aiQueryMode === 'accessory' ? '#8B5CF6' : aiQueryMode === 'dispatch' ? '#D97706' : aiQueryMode === 'dyeing' ? '#EC4899' : '#0284C7' }} />
                         <span>AI Module:</span>
                       </span>
 
@@ -4184,7 +4253,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                 ? '#F5F3FF'
                                 : aiQueryMode === 'dispatch'
                                   ? '#FEF3C7'
-                                  : '#F0F9FF',
+                                  : aiQueryMode === 'dyeing'
+                                    ? '#FCE7F3'
+                                    : '#F0F9FF',
                           color:
                             aiQueryMode === 'production'
                               ? '#16A34A'
@@ -4192,20 +4263,25 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                 ? '#8B5CF6'
                                 : aiQueryMode === 'dispatch'
                                   ? '#B45309'
-                                  : '#0284C7',
+                                  : aiQueryMode === 'dyeing'
+                                    ? '#BE185D'
+                                    : '#0284C7',
                           border: `1px solid ${aiQueryMode === 'production'
                             ? '#A7F3D0'
                             : aiQueryMode === 'accessory'
                               ? '#DDD6FE'
                               : aiQueryMode === 'dispatch'
                                 ? '#FCD34D'
-                                : '#BAE6FD'
+                                : aiQueryMode === 'dyeing'
+                                  ? '#FBCFE8'
+                                  : '#BAE6FD'
                             }`
                         }}
                       >
                         {aiQueryMode === 'production' && 'Garment Production Data'}
                         {aiQueryMode === 'accessory' && 'Trims & Accessory Data'}
                         {aiQueryMode === 'dispatch' && 'Finished Goods & Dispatch Data'}
+                        {aiQueryMode === 'dyeing' && 'Fabric Dyeing & Processing Data'}
                         {aiQueryMode === 'auto' && 'All Factory Data (Smart Auto)'}
                       </span>
                     </div>
@@ -4279,6 +4355,23 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       >
                         Dispatch
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => changeAiQueryMode && changeAiQueryMode('dyeing')}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: aiQueryMode === 'dyeing' ? 800 : 500,
+                          background: aiQueryMode === 'dyeing' ? '#DB2777' : '#F8FAFC',
+                          color: aiQueryMode === 'dyeing' ? '#FFFFFF' : '#64748B',
+                          border: aiQueryMode === 'dyeing' ? '1px solid #DB2777' : '1px solid #E2E8F0',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        Dyeing
+                      </button>
                     </div>
                   </div>
 
@@ -4310,14 +4403,18 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                 ? '#F3E8FF'
                                 : aiQueryMode === 'dispatch'
                                   ? '#FEF3C7'
-                                  : '#FFFFFF',
+                                  : aiQueryMode === 'dyeing'
+                                    ? '#FCE7F3'
+                                    : '#FFFFFF',
                           border: `1px solid ${aiQueryMode === 'production'
                             ? '#86EFAC'
                             : aiQueryMode === 'accessory'
                               ? '#D8B4FE'
                               : aiQueryMode === 'dispatch'
                                 ? '#FCD34D'
-                                : '#E2E8F0'
+                                : aiQueryMode === 'dyeing'
+                                  ? '#F472B6'
+                                  : '#E2E8F0'
                             }`,
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4328,7 +4425,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                 ? '#7E22CE'
                                 : aiQueryMode === 'dispatch'
                                   ? '#B45309'
-                                  : '#475569',
+                                  : aiQueryMode === 'dyeing'
+                                    ? '#9D174D'
+                                    : '#475569',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',

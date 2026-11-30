@@ -955,6 +955,64 @@ const AI_SUGGESTED_PROMPTS_BY_MODE = {
       prompt: 'Accessory materials stock report'
     }
   ],
+  dispatch: [
+    {
+      icon: '🚚',
+      title: 'Dispatch Overview',
+      desc: 'Check live dispatch bills, total pieces dispatched, and recent dispatches.',
+      prompt: 'Aaj ka dispatch summary'
+    },
+    {
+      icon: '🏢',
+      title: 'Top Buyer Parties',
+      desc: 'View top dispatch buyers, order fulfillment, and manifests.',
+      prompt: 'Top 5 dispatch buyer parties'
+    },
+    {
+      icon: '📦',
+      title: 'Zero Stock Lots',
+      desc: 'Finished goods ready in godown with zero pieces dispatched yet.',
+      prompt: 'Winter zero dispatch stock'
+    },
+    {
+      icon: '📋',
+      title: 'Lot Balance Stock',
+      desc: 'Packed pcs, dispatched pcs, godown balance & party dispatch breakdown.',
+      prompt: '11860 balance stock'
+    }
+  ],
+  dyeing: [
+    {
+      icon: '🎨',
+      title: 'Dyeing Pendency Summary',
+      desc: 'Factory-wide fabric job work status, total pending balance (kg/rolls), and mill counts.',
+      prompt: 'Dyeing pending stock summary'
+    },
+    {
+      icon: '🏭',
+      title: 'Arjun Dyeing Stock',
+      desc: 'Active pending fabric lots, kg balance, and rolls with Arjun.',
+      prompt: 'Arjun dyeing pending stock'
+    },
+    {
+      icon: '🏢',
+      title: 'Jupiter Dyeing Stock',
+      desc: 'Pending fabric balance and roll counts with Jupiter.',
+      prompt: 'Jupiter dyeing stock'
+    },
+    {
+      icon: '⚫',
+      title: 'Black Shade Dyeing',
+      desc: 'All pending fabric lots being processed in Black shade across all mills.',
+      prompt: 'Black shade dyeing stock'
+    },
+    {
+      icon: '📋',
+      title: 'Lot Dyeing Status',
+      desc: 'Check dyeing status, party, issue date, and pending balance for a specific lot.',
+      prompt: 'Lot 76052 dyeing status'
+    }
+  ],
   auto: [
     {
       icon: '❄️',
@@ -2764,15 +2822,63 @@ export default function ChatView() {
                   gap: '4px',
                   padding: '5px 9px',
                   borderRadius: '10px',
-                  background: aiQueryMode === 'production' ? '#f0fdf4' : (aiQueryMode === 'accessory' ? '#f5f3ff' : '#f0f9ff'),
-                  border: aiQueryMode === 'production' ? '1px solid #bbf7d0' : (aiQueryMode === 'accessory' ? '1px solid #ddd6fe' : '1px solid #bae6fd'),
-                  color: aiQueryMode === 'production' ? '#16a34a' : (aiQueryMode === 'accessory' ? '#8b5cf6' : '#0284c7'),
+                  background:
+                    aiQueryMode === 'production'
+                      ? '#f0fdf4'
+                      : aiQueryMode === 'accessory'
+                        ? '#f5f3ff'
+                        : aiQueryMode === 'dispatch'
+                          ? '#fef3c7'
+                          : aiQueryMode === 'dyeing'
+                            ? '#fce7f3'
+                            : '#f0f9ff',
+                  border: `1px solid ${
+                    aiQueryMode === 'production'
+                      ? '#bbf7d0'
+                      : aiQueryMode === 'accessory'
+                        ? '#ddd6fe'
+                        : aiQueryMode === 'dispatch'
+                          ? '#fcd34d'
+                          : aiQueryMode === 'dyeing'
+                            ? '#fbcfe8'
+                            : '#bae6fd'
+                  }`,
+                  color:
+                    aiQueryMode === 'production'
+                      ? '#16a34a'
+                      : aiQueryMode === 'accessory'
+                        ? '#8b5cf6'
+                        : aiQueryMode === 'dispatch'
+                          ? '#b45309'
+                          : aiQueryMode === 'dyeing'
+                            ? '#be185d'
+                            : '#0284c7',
                   fontSize: '0.74rem',
                   fontWeight: 700
                 }}
-                title={`Active AI Mode: ${aiQueryMode === 'production' ? 'Garment Production' : (aiQueryMode === 'accessory' ? 'Trims & Accessories' : 'Auto Smart Detect')}`}
+                title={`Active AI Mode: ${
+                  aiQueryMode === 'production'
+                    ? 'Garment Production'
+                    : aiQueryMode === 'accessory'
+                      ? 'Trims & Accessories'
+                      : aiQueryMode === 'dispatch'
+                        ? 'Finished Goods & Dispatch'
+                        : aiQueryMode === 'dyeing'
+                          ? 'Fabric Dyeing & Processing'
+                          : 'Auto Smart Detect'
+                }`}
               >
-                <span>{aiQueryMode === 'production' ? '✂️ Production' : (aiQueryMode === 'accessory' ? '🧵 Accessory' : '🌐 Auto')}</span>
+                <span>
+                  {aiQueryMode === 'production'
+                    ? '✂️ Production'
+                    : aiQueryMode === 'accessory'
+                      ? '🧵 Accessory'
+                      : aiQueryMode === 'dispatch'
+                        ? '🚚 Dispatch'
+                        : aiQueryMode === 'dyeing'
+                          ? '🎨 Dyeing'
+                          : '🌐 Auto'}
+                </span>
               </div>
             )}
 
@@ -4309,11 +4415,57 @@ export default function ChatView() {
                   >
                     <span>🧵 Accessory Data</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => changeAiQueryMode('dispatch')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      fontSize: '11.5px',
+                      fontWeight: aiQueryMode === 'dispatch' ? 700 : 500,
+                      background: aiQueryMode === 'dispatch' ? '#f59e0b' : '#f8fafc',
+                      color: aiQueryMode === 'dispatch' ? '#ffffff' : '#475569',
+                      border: aiQueryMode === 'dispatch' ? '1px solid #f59e0b' : '1px solid #e2e8f0',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
+                    }}
+                    title="Strictly query Finished Goods & Dispatch Billing"
+                  >
+                    <span>🚚 Dispatch Data</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => changeAiQueryMode('dyeing')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      fontSize: '11.5px',
+                      fontWeight: aiQueryMode === 'dyeing' ? 700 : 500,
+                      background: aiQueryMode === 'dyeing' ? '#db2777' : '#f8fafc',
+                      color: aiQueryMode === 'dyeing' ? '#ffffff' : '#475569',
+                      border: aiQueryMode === 'dyeing' ? '1px solid #db2777' : '1px solid #e2e8f0',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
+                    }}
+                    title="Strictly query Fabric Dyeing & Processing Status (JW Pending Stock, Processors/Mills, Shades, Lots)"
+                  >
+                    <span>🎨 Dyeing Data</span>
+                  </button>
                 </div>
 
                 <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
                   {aiQueryMode === 'production' && <span style={{ color: '#16a34a' }}>● Production Mode Active</span>}
                   {aiQueryMode === 'accessory' && <span style={{ color: '#8b5cf6' }}>● Accessory Mode Active</span>}
+                  {aiQueryMode === 'dispatch' && <span style={{ color: '#d97706' }}>● Dispatch Mode Active</span>}
+                  {aiQueryMode === 'dyeing' && <span style={{ color: '#db2777' }}>● Dyeing & Processing Mode Active</span>}
                   {aiQueryMode === 'auto' && <span style={{ color: '#0284c7' }}>● Hybrid Auto Mode</span>}
                 </div>
 
@@ -4451,6 +4603,240 @@ export default function ChatView() {
                       title="Active stitching supervisors running lots"
                     >
                       <span>🧵 Supervisors</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Dispatch Quick Shortcuts Bar */}
+                {aiQueryMode === 'dispatch' && (
+                  <div
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      paddingTop: '6px',
+                      marginTop: '4px',
+                      borderTop: '1px dashed #fde68a',
+                      overflowX: 'auto',
+                      scrollbarWidth: 'none'
+                    }}
+                  >
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#b45309', flexShrink: 0 }}>
+                      Shortcuts:
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Aaj ka dispatch summary')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        border: '1.5px solid #fcd34d',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(245, 158, 11, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Today's Dispatch Summary"
+                    >
+                      <span>🚚 Aaj Ka Dispatch</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Winter zero dispatch stock')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        border: '1.5px solid #fcd34d',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(245, 158, 11, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Winter Zero Dispatch Stock"
+                    >
+                      <span>❄️ Winter Zero Stock</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Top 5 dispatch buyer parties')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        border: '1.5px solid #fcd34d',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(245, 158, 11, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Top Dispatch Buyer Parties"
+                    >
+                      <span>🏢 Top Buyers</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Dyeing Quick Shortcuts Bar */}
+                {aiQueryMode === 'dyeing' && (
+                  <div
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      paddingTop: '6px',
+                      marginTop: '4px',
+                      borderTop: '1px dashed #fbcfe8',
+                      overflowX: 'auto',
+                      scrollbarWidth: 'none'
+                    }}
+                  >
+                    <span style={{ fontSize: '10.5px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#be185d', flexShrink: 0 }}>
+                      Shortcuts:
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Dyeing pending stock summary')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fdf2f8',
+                        color: '#9d174d',
+                        border: '1.5px solid #f472b6',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(219, 39, 119, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Factory Fabric Dyeing Pendency Summary"
+                    >
+                      <span>🎨 Dyeing Summary</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Arjun dyeing pending stock')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fdf2f8',
+                        color: '#9d174d',
+                        border: '1.5px solid #f472b6',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(219, 39, 119, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Arjun Pending Stock"
+                    >
+                      <span>🏭 Arjun</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Jupiter dyeing stock')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fdf2f8',
+                        color: '#9d174d',
+                        border: '1.5px solid #f472b6',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(219, 39, 119, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Jupiter Pending Stock"
+                    >
+                      <span>🏭 Jupiter</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Black shade dyeing stock')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fdf2f8',
+                        color: '#9d174d',
+                        border: '1.5px solid #f472b6',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(219, 39, 119, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Black Shade Dyeing Pending"
+                    >
+                      <span>⚫ Black Shade</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAiPrompt('Top dyeing parties / mills')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '4px 12px',
+                        borderRadius: '99px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        background: '#fdf2f8',
+                        color: '#9d174d',
+                        border: '1.5px solid #f472b6',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        boxShadow: '0 1px 3px rgba(219, 39, 119, 0.12)',
+                        transition: 'all 0.15s ease'
+                      }}
+                      title="Top Dyeing Mills and Processors"
+                    >
+                      <span>🏢 Top Mills</span>
                     </button>
                   </div>
                 )}
@@ -4937,6 +5323,10 @@ export default function ChatView() {
                           ? 'Ask about Lots, Cutting Floor, Orders, WIP (Production Mode)...'
                           : aiQueryMode === 'accessory'
                           ? 'Ask about Trims, Stock, Godown Racks, Issue Logs (Accessory Mode)...'
+                          : aiQueryMode === 'dispatch'
+                          ? 'Ask about Dispatch Bills, Buyer Parties, Godown Stock (Dispatch Mode)...'
+                          : aiQueryMode === 'dyeing'
+                          ? 'Ask about Fabric Dyeing, Processors / Mills, Shades, Issue Lots (Dyeing Mode)...'
                           : 'Ask Kyara AI anything or type a prompt...'
                         : 'Message'
                     }
