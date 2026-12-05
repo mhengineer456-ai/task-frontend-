@@ -636,9 +636,11 @@ export const renderInlineText = (text, keyPrefix = 'inline') => {
 
 // Markdown Table Component
 export const MarkdownTable = ({ headers, alignments, rows }) => {
+  const firstHeaderClean = String(headers[0] || '').replace(/[^a-zA-Z0-9#]/g, '').toLowerCase();
+  const isFirstColIndex = /^(#|sr|srno|no|id)$/.test(firstHeaderClean);
   const getColClass = (idx, totalCols) => {
-    if (idx === 0 && totalCols >= 2) return 'ai-table-col-index';
-    if (idx === 1 && totalCols >= 3) return 'ai-table-col-name';
+    if (idx === 0 && totalCols >= 2 && isFirstColIndex) return 'ai-table-col-index';
+    if (idx === 1 && totalCols >= 3 && isFirstColIndex) return 'ai-table-col-name';
     if (idx === totalCols - 1) return 'ai-table-col-value';
     return '';
   };

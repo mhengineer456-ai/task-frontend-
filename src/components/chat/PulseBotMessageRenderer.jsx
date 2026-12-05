@@ -272,6 +272,32 @@ export default function PulseBotMessageRenderer({
     return withToken(`${BASE_URL}/${cleanPath}`);
   }, [pdfInfo]);
 
+  const tallyPdfDownloadHref = useMemo(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('taskpulse_auth_token') : null;
+    const withToken = (u) => {
+      if (!u || !token || u.includes('token=')) return u;
+      return `${u}${u.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+    };
+
+    let rawUrl = pdfInfo?.tallyUrl;
+    if (!rawUrl && pdfInfo?.downloadUrl && (
+      pdfInfo.downloadUrl.includes('/pdf/packed-partial-dispatch') ||
+      pdfInfo.downloadUrl.includes('/pdf/packed-awaiting-dispatch')
+    )) {
+      rawUrl = pdfInfo.downloadUrl.includes('?')
+        ? `${pdfInfo.downloadUrl}&format=tally`
+        : `${pdfInfo.downloadUrl}?format=tally`;
+    }
+    if (!rawUrl) return null;
+    let url = rawUrl;
+    if (url.includes('localhost:5000')) {
+      url = url.replace(/^https?:\/\/localhost:5000\/api/i, BASE_URL).replace(/^https?:\/\/localhost:5000/i, BASE_URL);
+    }
+    if (url.startsWith('http')) return withToken(url);
+    const cleanPath = url.replace(/^\/api\/?/i, '');
+    return withToken(`${BASE_URL}/${cleanPath}`);
+  }, [pdfInfo]);
+
   const handleCopyLot = (lotObj) => {
     const barcodePart = lotObj.barcode ? ` | Barcode: ${lotObj.barcode}` : (lotObj.emb && lotObj.emb !== 'NA' ? ` | Emb: ${lotObj.emb}` : '');
     const textToCopy = `Lot ${lotObj.lot}: ${lotObj.jo} | ${lotObj.item} | Fabric: ${lotObj.fabric} | Qty: ${lotObj.qty}${barcodePart}`;
@@ -633,6 +659,25 @@ export default function PulseBotMessageRenderer({
               <Download style={{ width: '13px', height: '13px' }} />
               <span>Download PDF</span>
             </a>
+
+            {tallyPdfDownloadHref && (
+              <a
+                href={tallyPdfDownloadHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={(pdfInfo.filename || 'Report.pdf').replace(/\.pdf$/i, '_Tally_Ledger.pdf')}
+                className="ai-pdf-download-btn"
+                style={{
+                  background: '#0f172a',
+                  borderColor: '#0f172a',
+                  color: '#ffffff'
+                }}
+                title="Download Tally-Style Stock Ledger PDF (Tabular Format)"
+              >
+                <TableIcon style={{ width: '13px', height: '13px' }} />
+                <span>Tally Ledger PDF</span>
+              </a>
+            )}
 
             {excelDownloadHref && (
               <a

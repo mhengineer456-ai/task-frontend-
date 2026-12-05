@@ -43,7 +43,8 @@ import {
   ChevronLeft,
   Wifi,
   Battery,
-  Truck
+  Truck,
+  RefreshCw
 } from 'lucide-react';
 import ChatView from './ChatView';
 import KyaraHolographicModal from './KyaraHolographicModal';
@@ -56,6 +57,7 @@ import PulseBotMessageRenderer from './PulseBotMessageRenderer';
 import Kyara3DEmbeddedViewport from '../avatar3d/Kyara3DEmbeddedViewport';
 import Kyara3DStageModal from '../avatar3d/Kyara3DStageModal';
 import { chatService } from '../../api/chatService';
+import { apiClient } from '../../api/apiClient';
 
 export const KYARA_MODEL = '/kyara-bust.png';
 export const KYARA_AVATAR = '/kyara-avatar.png';
@@ -435,6 +437,8 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
   const [isDispatchModalOpen, setIsDispatchModalOpen] = useState(false);
   const [isDailyReportsModalOpen, setIsDailyReportsModalOpen] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [isSyncingData, setIsSyncingData] = useState(false);
+  const [syncStatusMsg, setSyncStatusMsg] = useState('');
 
   // Mobile Native Back Gesture & Hardware Back Button Handling for Kyara
   useEffect(() => {
@@ -554,6 +558,33 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
       console.warn('Error clearing chat in KyaraAiChatbotView:', err);
     } finally {
       setShowClearConfirm(false);
+    }
+  };
+
+  const handleSyncSheetData = async () => {
+    if (isSyncingData) return;
+    setIsSyncingData(true);
+    setSyncStatusMsg('Syncing...');
+    try {
+      await apiClient.post('/sheets/sync', {});
+      const startedAt = Date.now();
+      while (Date.now() - startedAt < 65000) {
+        await new Promise(r => setTimeout(r, 2000));
+        try {
+          const st = await apiClient.get('/sheets/status');
+          if (st && st.isSyncing === false) break;
+        } catch (_) {
+          break;
+        }
+      }
+      setSyncStatusMsg('Updated ✓');
+      setTimeout(() => setSyncStatusMsg(''), 3500);
+    } catch (err) {
+      console.warn('Sheet sync trigger failed:', err);
+      setSyncStatusMsg('Sync Failed');
+      setTimeout(() => setSyncStatusMsg(''), 3000);
+    } finally {
+      setIsSyncingData(false);
     }
   };
 
@@ -981,6 +1012,33 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
           {/* Right: Quick Actions (Clear Chat, Convert to Web App, Notifications) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             {/* Clear Chat Pill */}
+            {/* Sync / Update Live Google Sheets Data Button (Mobile Top Bar) */}
+            <button
+              type="button"
+              onClick={handleSyncSheetData}
+              disabled={isSyncingData}
+              style={{
+                height: '32px',
+                padding: syncStatusMsg ? '0 8px' : '0',
+                width: syncStatusMsg ? 'auto' : '32px',
+                borderRadius: '8px',
+                background: syncStatusMsg.includes('Updated') ? '#DCFCE7' : '#EFF6FF',
+                border: `1px solid ${syncStatusMsg.includes('Updated') ? '#86EFAC' : '#BFDBFE'}`,
+                color: syncStatusMsg.includes('Updated') ? '#15803D' : '#1D4ED8',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px',
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                cursor: isSyncingData ? 'wait' : 'pointer'
+              }}
+              title="Update / Sync Live Google Sheets Data"
+            >
+              <RefreshCw className={isSyncingData ? 'animate-spin' : ''} style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+              {syncStatusMsg && <span>{syncStatusMsg}</span>}
+            </button>
+
             <button
               type="button"
               onClick={() => setShowClearConfirm(true)}
@@ -2813,6 +2871,33 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               <span>New Chat</span>
             </button>
 
+            {/* Sync / Update Live Google Sheets Data Button (Mobile Top Bar) */}
+            <button
+              type="button"
+              onClick={handleSyncSheetData}
+              disabled={isSyncingData}
+              style={{
+                height: '32px',
+                padding: syncStatusMsg ? '0 8px' : '0',
+                width: syncStatusMsg ? 'auto' : '32px',
+                borderRadius: '8px',
+                background: syncStatusMsg.includes('Updated') ? '#DCFCE7' : '#EFF6FF',
+                border: `1px solid ${syncStatusMsg.includes('Updated') ? '#86EFAC' : '#BFDBFE'}`,
+                color: syncStatusMsg.includes('Updated') ? '#15803D' : '#1D4ED8',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px',
+                fontSize: '0.68rem',
+                fontWeight: 700,
+                cursor: isSyncingData ? 'wait' : 'pointer'
+              }}
+              title="Update / Sync Live Google Sheets Data"
+            >
+              <RefreshCw className={isSyncingData ? 'animate-spin' : ''} style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+              {syncStatusMsg && <span>{syncStatusMsg}</span>}
+            </button>
+
             <button
               type="button"
               onClick={() => setShowClearConfirm(true)}
@@ -3301,6 +3386,31 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
 
           {/* Top Right: Notification Bell & User Profile Pill */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {/* Sync / Update Live Google Sheets Data Button (Desktop Top Bar) */}
+            <button
+              type="button"
+              onClick={handleSyncSheetData}
+              disabled={isSyncingData}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '99px',
+                background: syncStatusMsg.includes('Updated') ? '#DCFCE7' : '#EFF6FF',
+                border: `1px solid ${syncStatusMsg.includes('Updated') ? '#86EFAC' : '#BFDBFE'}`,
+                color: syncStatusMsg.includes('Updated') ? '#15803D' : '#1D4ED8',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                cursor: isSyncingData ? 'wait' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                transition: 'all 0.18s ease'
+              }}
+              title="Sync & Update Latest Google Sheets Data"
+            >
+              <RefreshCw className={isSyncingData ? 'animate-spin' : ''} style={{ width: '13px', height: '13px' }} />
+              <span>{isSyncingData ? 'Syncing...' : (syncStatusMsg || 'Sync Data')}</span>
+            </button>
+
             {/* Quick Switcher to 3D Digital Human Assistant */}
             <button
               type="button"
