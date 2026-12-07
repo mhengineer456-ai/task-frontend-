@@ -288,6 +288,23 @@ export const MODE_SUGGESTED_PROMPTS = {
       prompt: 'Top dyeing parties / mills'
     }
   ],
+  fabric: [
+    {
+      title: 'Fabric Stock Summary',
+      desc: 'Overall fabric inventory & kora rolls summary',
+      prompt: 'Fabric stock summary'
+    },
+    {
+      title: 'Kora Rolls Stock',
+      desc: 'Available Kora fabric rolls status',
+      prompt: 'Kora rolls stock'
+    },
+    {
+      title: 'Fabric Stock Receipt',
+      desc: 'Recent fabric receipts & inward entries',
+      prompt: 'Fabric stock receipt summary'
+    }
+  ],
   auto: [
     {
       title: '❄️ Winter Pipeline',
@@ -1574,6 +1591,28 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               >
                 <span>Dyeing Data</span>
               </button>
+              <button
+                type="button"
+                onClick={() => changeAiQueryMode && changeAiQueryMode('fabric')}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '99px',
+                  border: '1px solid',
+                  borderColor: aiQueryMode === 'fabric' ? '#0D9488' : '#E2E8F0',
+                  background: aiQueryMode === 'fabric' ? '#CCFBF1' : '#FFFFFF',
+                  color: aiQueryMode === 'fabric' ? '#0F766E' : '#64748B',
+                  fontSize: '0.68rem',
+                  fontWeight: aiQueryMode === 'fabric' ? 800 : 600,
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+                title="Fabric Stock, Kora Rolls & Master Fabric Hub"
+              >
+                <span>Fabric Data</span>
+              </button>
             </div>
 
             {/* Mobile Messages Stream */}
@@ -1652,8 +1691,8 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                             background: isUser ? '#E2E8F0' : '#FFFFFF',
                             color: '#1E293B',
-                            fontSize: '0.82rem',
-                            lineHeight: 1.5,
+                            fontSize: '0.74rem',
+                            lineHeight: 1.42,
                             boxShadow: isUser ? 'none' : '0 1px 4px rgba(0,0,0,0.04)',
                             border: isUser ? 'none' : '1px solid #ECEEF2',
                             wordBreak: 'break-word',
@@ -4213,8 +4252,8 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                             borderRadius: isUser ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
                             background: isUser ? '#E6E9EE' : '#FFFFFF',
                             color: '#1E293B',
-                            fontSize: '0.88rem',
-                            lineHeight: 1.6,
+                            fontSize: '0.80rem',
+                            lineHeight: 1.5,
                             boxShadow: isUser ? 'none' : '0 2px 12px rgba(0,0,0,0.04)',
                             border: isUser ? 'none' : '1px solid #ECEEF2',
                             wordBreak: 'break-word',
@@ -4365,7 +4404,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#FEF3C7'
                                   : aiQueryMode === 'dyeing'
                                     ? '#FCE7F3'
-                                    : '#F0F9FF',
+                                    : aiQueryMode === 'fabric'
+                                      ? '#CCFBF1'
+                                      : '#F0F9FF',
                           color:
                             aiQueryMode === 'production'
                               ? '#16A34A'
@@ -4375,7 +4416,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#B45309'
                                   : aiQueryMode === 'dyeing'
                                     ? '#BE185D'
-                                    : '#0284C7',
+                                    : aiQueryMode === 'fabric'
+                                      ? '#0F766E'
+                                      : '#0284C7',
                           border: `1px solid ${aiQueryMode === 'production'
                             ? '#A7F3D0'
                             : aiQueryMode === 'accessory'
@@ -4384,7 +4427,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                 ? '#FCD34D'
                                 : aiQueryMode === 'dyeing'
                                   ? '#FBCFE8'
-                                  : '#BAE6FD'
+                                  : aiQueryMode === 'fabric'
+                                    ? '#99F6E4'
+                                    : '#BAE6FD'
                             }`
                         }}
                       >
@@ -4392,6 +4437,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         {aiQueryMode === 'accessory' && 'Trims & Accessory Data'}
                         {aiQueryMode === 'dispatch' && 'Finished Goods & Dispatch Data'}
                         {aiQueryMode === 'dyeing' && 'Fabric Dyeing & Processing Data'}
+                        {aiQueryMode === 'fabric' && 'Fabric Inventory & Kora Data'}
                         {aiQueryMode === 'auto' && 'All Factory Data (Smart Auto)'}
                       </span>
                     </div>
@@ -4482,6 +4528,23 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       >
                         Dyeing
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => changeAiQueryMode && changeAiQueryMode('fabric')}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: aiQueryMode === 'fabric' ? 800 : 500,
+                          background: aiQueryMode === 'fabric' ? '#0D9488' : '#F8FAFC',
+                          color: aiQueryMode === 'fabric' ? '#FFFFFF' : '#64748B',
+                          border: aiQueryMode === 'fabric' ? '1px solid #0D9488' : '1px solid #E2E8F0',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        Fabric
+                      </button>
                     </div>
                   </div>
 
@@ -4515,7 +4578,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#FEF3C7'
                                   : aiQueryMode === 'dyeing'
                                     ? '#FCE7F3'
-                                    : '#FFFFFF',
+                                    : aiQueryMode === 'fabric'
+                                      ? '#CCFBF1'
+                                      : '#FFFFFF',
                           border: `1px solid ${aiQueryMode === 'production'
                             ? '#86EFAC'
                             : aiQueryMode === 'accessory'
@@ -4524,7 +4589,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                 ? '#FCD34D'
                                 : aiQueryMode === 'dyeing'
                                   ? '#F472B6'
-                                  : '#E2E8F0'
+                                  : aiQueryMode === 'fabric'
+                                    ? '#5EEAD4'
+                                    : '#E2E8F0'
                             }`,
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4537,7 +4604,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#B45309'
                                   : aiQueryMode === 'dyeing'
                                     ? '#9D174D'
-                                    : '#475569',
+                                    : aiQueryMode === 'fabric'
+                                      ? '#0F766E'
+                                      : '#475569',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',
