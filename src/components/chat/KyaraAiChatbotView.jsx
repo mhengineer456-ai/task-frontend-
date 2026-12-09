@@ -305,6 +305,18 @@ export const MODE_SUGGESTED_PROMPTS = {
       prompt: 'Fabric stock receipt summary'
     }
   ],
+  requirements: [
+    {
+      title: 'Requirements Summary',
+      desc: 'Overview of lot & material requirements',
+      prompt: 'Requirements summary'
+    },
+    {
+      title: 'Pending Fabric Requirements',
+      desc: 'Fabric requirements pending allocation',
+      prompt: 'Pending fabric requirements'
+    }
+  ],
   auto: [
     {
       title: '❄️ Winter Pipeline',
@@ -1509,7 +1521,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   cursor: 'pointer'
                 }}
               >
-                All Data
+                All
               </button>
               <button
                 type="button"
@@ -1527,7 +1539,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   cursor: 'pointer'
                 }}
               >
-                Production Data
+                Production
               </button>
               <button
                 type="button"
@@ -1545,7 +1557,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                   cursor: 'pointer'
                 }}
               >
-                Accessory Data
+                Accessory
               </button>
               <button
                 type="button"
@@ -1567,7 +1579,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 }}
                 title="Dispatch Bills, Staging & Vehicle Gatepass Hub"
               >
-                <span>Dispatch Data</span>
+                <span>Dispatch</span>
               </button>
               <button
                 type="button"
@@ -1589,7 +1601,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 }}
                 title="Fabric Dyeing & Processing Job Work Hub"
               >
-                <span>Dyeing Data</span>
+                <span>Dyeing</span>
               </button>
               <button
                 type="button"
@@ -1611,7 +1623,29 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 }}
                 title="Fabric Stock, Kora Rolls & Master Fabric Hub"
               >
-                <span>Fabric Data</span>
+                <span>Fabric</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => changeAiQueryMode && changeAiQueryMode('requirements')}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '99px',
+                  border: '1px solid',
+                  borderColor: aiQueryMode === 'requirements' ? '#4F46E5' : '#E2E8F0',
+                  background: aiQueryMode === 'requirements' ? '#E0E7FF' : '#FFFFFF',
+                  color: aiQueryMode === 'requirements' ? '#4338CA' : '#64748B',
+                  fontSize: '0.68rem',
+                  fontWeight: aiQueryMode === 'requirements' ? 800 : 600,
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+                title="Lot & Material Requirements Hub"
+              >
+                <span>Requirements</span>
               </button>
             </div>
 
@@ -3850,7 +3884,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       }}
                       title="Smart Auto-route across all modules"
                     >
-                      <span>All Data</span>
+                      <span>All</span>
                     </button>
 
                     <button
@@ -3896,7 +3930,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       }}
                       title="Trims & Accessories (Stock, Godown Racks, Issue Logs)"
                     >
-                      <span>Accessory Data</span>
+                      <span>Accessory</span>
                     </button>
 
                     <button
@@ -4406,7 +4440,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                     ? '#FCE7F3'
                                     : aiQueryMode === 'fabric'
                                       ? '#CCFBF1'
-                                      : '#F0F9FF',
+                                      : aiQueryMode === 'requirements'
+                                        ? '#E0E7FF'
+                                        : '#F0F9FF',
                           color:
                             aiQueryMode === 'production'
                               ? '#16A34A'
@@ -4418,7 +4454,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                     ? '#BE185D'
                                     : aiQueryMode === 'fabric'
                                       ? '#0F766E'
-                                      : '#0284C7',
+                                      : aiQueryMode === 'requirements'
+                                        ? '#4338CA'
+                                        : '#0284C7',
                           border: `1px solid ${aiQueryMode === 'production'
                             ? '#A7F3D0'
                             : aiQueryMode === 'accessory'
@@ -4429,7 +4467,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#FBCFE8'
                                   : aiQueryMode === 'fabric'
                                     ? '#99F6E4'
-                                    : '#BAE6FD'
+                                    : aiQueryMode === 'requirements'
+                                      ? '#C7D2FE'
+                                      : '#BAE6FD'
                             }`
                         }}
                       >
@@ -4438,6 +4478,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                         {aiQueryMode === 'dispatch' && 'Finished Goods & Dispatch Data'}
                         {aiQueryMode === 'dyeing' && 'Fabric Dyeing & Processing Data'}
                         {aiQueryMode === 'fabric' && 'Fabric Inventory & Kora Data'}
+                        {aiQueryMode === 'requirements' && 'Requirements & Material Planning Data'}
                         {aiQueryMode === 'auto' && 'All Factory Data (Smart Auto)'}
                       </span>
                     </div>
@@ -4545,6 +4586,23 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                       >
                         Fabric
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => changeAiQueryMode && changeAiQueryMode('requirements')}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          fontSize: '0.7rem',
+                          fontWeight: aiQueryMode === 'requirements' ? 800 : 500,
+                          background: aiQueryMode === 'requirements' ? '#4F46E5' : '#F8FAFC',
+                          color: aiQueryMode === 'requirements' ? '#FFFFFF' : '#64748B',
+                          border: aiQueryMode === 'requirements' ? '1px solid #4F46E5' : '1px solid #E2E8F0',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        Requirements
+                      </button>
                     </div>
                   </div>
 
@@ -4580,7 +4638,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                     ? '#FCE7F3'
                                     : aiQueryMode === 'fabric'
                                       ? '#CCFBF1'
-                                      : '#FFFFFF',
+                                      : aiQueryMode === 'requirements'
+                                        ? '#E0E7FF'
+                                        : '#FFFFFF',
                           border: `1px solid ${aiQueryMode === 'production'
                             ? '#86EFAC'
                             : aiQueryMode === 'accessory'
@@ -4591,7 +4651,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                   ? '#F472B6'
                                   : aiQueryMode === 'fabric'
                                     ? '#5EEAD4'
-                                    : '#E2E8F0'
+                                    : aiQueryMode === 'requirements'
+                                      ? '#A5B4FC'
+                                      : '#E2E8F0'
                             }`,
                           fontSize: '0.78rem',
                           fontWeight: 700,
@@ -4606,7 +4668,9 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                                     ? '#9D174D'
                                     : aiQueryMode === 'fabric'
                                       ? '#0F766E'
-                                      : '#475569',
+                                      : aiQueryMode === 'requirements'
+                                        ? '#4338CA'
+                                        : '#475569',
                           cursor: 'pointer',
                           display: 'inline-flex',
                           alignItems: 'center',

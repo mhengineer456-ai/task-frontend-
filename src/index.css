@@ -9033,6 +9033,19 @@ code.ai-inline-code {
   word-break: keep-all !important;
 }
 
+.ai-markdown-table .ai-inline-code {
+  font-family: inherit;
+  font-size: 0.92em;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  padding: 1px 5px;
+  border-radius: 5px;
+  display: inline-block;
+  line-height: 1.25;
+}
+
 .ai-inline-link {
   color: #0284c7;
   text-decoration: none;

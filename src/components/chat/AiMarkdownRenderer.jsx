@@ -641,7 +641,7 @@ export const MarkdownTable = ({ headers, alignments, rows }) => {
   const getColClass = (idx, totalCols) => {
     if (idx === 0 && totalCols >= 2 && isFirstColIndex) return 'ai-table-col-index';
     if (idx === 1 && totalCols >= 3 && isFirstColIndex) return 'ai-table-col-name';
-    if (idx === totalCols - 1) return 'ai-table-col-value';
+    if (idx === totalCols - 1 && alignments[idx] === 'right') return 'ai-table-col-value';
     return '';
   };
 
