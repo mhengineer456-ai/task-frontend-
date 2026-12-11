@@ -576,10 +576,11 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
     : (activeUser?.id ? `chan-ai-${activeUser.id}` : 'chan-ai');
 
   useEffect(() => {
-    if (typeof setActiveChannelId === 'function' && activeChannelId !== targetChannelId) {
+    const isViewingTeamChat = activeSidebarTab === 'team' || mobileActiveTab === 'team';
+    if (!isViewingTeamChat && typeof setActiveChannelId === 'function' && activeChannelId !== targetChannelId) {
       setActiveChannelId(targetChannelId);
     }
-  }, [targetChannelId, activeChannelId, setActiveChannelId]);
+  }, [targetChannelId, activeChannelId, setActiveChannelId, activeSidebarTab, mobileActiveTab]);
 
   const handleConfirmClearChat = async () => {
     try {
@@ -1243,6 +1244,31 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
 
           <button
             type="button"
+            onClick={() => setMobileActiveTab('team')}
+            style={{
+              flex: 1,
+              padding: '6px 8px',
+              borderRadius: '8px',
+              border: 'none',
+              background: mobileActiveTab === 'team' ? '#FFFFFF' : 'transparent',
+              color: mobileActiveTab === 'team' ? '#16A34A' : '#64748B',
+              fontSize: '0.74rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '5px',
+              boxShadow: mobileActiveTab === 'team' ? '0 1px 4px rgba(0,0,0,0.06)' : 'none',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            <Users style={{ width: '13px', height: '13px' }} />
+            <span>Team & Calls</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setMobileActiveTab('avatar')}
             style={{
               flex: 1,
@@ -1268,7 +1294,23 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
         </div>
 
         {/* Content Area Based on Active Tab */}
-        {mobileActiveTab === 'avatar' ? (
+        {mobileActiveTab === 'team' ? (
+          /* ==========================================================
+             MOBILE TAB: INDIVIDUAL EMPLOYEE CHAT, GROUPS & AUDIO/VIDEO CALLS
+             ========================================================== */
+          <div
+            style={{
+              flex: 1,
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              background: '#FFFFFF'
+            }}
+          >
+            <ChatView />
+          </div>
+        ) : mobileActiveTab === 'avatar' ? (
           /* ==========================================================
              MOBILE TAB: 3D AVATAR VIEWPORT
              ========================================================== */
@@ -2506,6 +2548,25 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
           >
             <MessageSquare style={{ width: '18px', height: '18px' }} />
             <span style={{ fontSize: '0.66rem', fontWeight: mobileActiveTab === 'chat' ? 800 : 600 }}>Chat</span>
+          </button>
+
+          {/* Team Chat & Calls */}
+          <button
+            type="button"
+            onClick={() => setMobileActiveTab('team')}
+            style={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '2px',
+              color: mobileActiveTab === 'team' ? '#16A34A' : '#94A3B8',
+              cursor: 'pointer'
+            }}
+          >
+            <Users style={{ width: '18px', height: '18px' }} />
+            <span style={{ fontSize: '0.66rem', fontWeight: mobileActiveTab === 'team' ? 800 : 600 }}>Team</span>
           </button>
 
           {/* 3D Kyara */}

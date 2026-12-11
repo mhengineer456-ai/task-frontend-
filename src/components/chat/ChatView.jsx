@@ -2512,11 +2512,20 @@ export default function ChatView() {
                 {filteredChannels.filter(c => c.type !== 'direct' && c.type !== 'ai' && c.id !== 'chan-ai').map(channel => {
                   const isActive = channel.id === activeChannelId;
                   return (
-                    <button
+                    <div
                       key={channel.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => {
                         setActiveChannelId(channel.id);
                         setMobileActivePane('chat');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveChannelId(channel.id);
+                          setMobileActivePane('chat');
+                        }
                       }}
                       style={{
                         padding: '0.65rem 0.8rem',
@@ -2586,7 +2595,7 @@ export default function ChatView() {
                       {channel.unreadCount > 0 && !isActive && (
                         <span className="badge badge-rose" style={{ flexShrink: 0 }}>{channel.unreadCount}</span>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>
