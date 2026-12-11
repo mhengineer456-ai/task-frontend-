@@ -58,6 +58,7 @@ import Kyara3DEmbeddedViewport from '../avatar3d/Kyara3DEmbeddedViewport';
 import Kyara3DStageModal from '../avatar3d/Kyara3DStageModal';
 import { chatService } from '../../api/chatService';
 import { apiClient } from '../../api/apiClient';
+import { subscribeToPushNotifications, syncExistingPushSubscription, getPushPermission } from '../../utils/pushNotifications';
 
 export const KYARA_MODEL = '/kyara-bust.png';
 export const KYARA_AVATAR = '/kyara-avatar.png';
@@ -468,6 +469,14 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isSyncingData, setIsSyncingData] = useState(false);
   const [syncStatusMsg, setSyncStatusMsg] = useState('');
+  const [pushState, setPushState] = useState(() => getPushPermission());
+  const [pushFeedback, setPushFeedback] = useState('');
+
+  useEffect(() => {
+    if (activeUser?.id) {
+      syncExistingPushSubscription(activeUser);
+    }
+  }, [activeUser?.id]);
 
   // Mobile Native Back Gesture & Hardware Back Button Handling for Kyara
   useEffect(() => {
@@ -587,6 +596,20 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
       console.warn('Error clearing chat in KyaraAiChatbotView:', err);
     } finally {
       setShowClearConfirm(false);
+    }
+  };
+
+  const handleEnablePushAlerts = async () => {
+    try {
+      setPushFeedback('Enabling...');
+      await subscribeToPushNotifications(activeUser, { sendTest: true });
+      setPushState('granted');
+      setPushFeedback('Alerts On ✓');
+      setTimeout(() => setPushFeedback(''), 3500);
+    } catch (err) {
+      setPushState(getPushPermission());
+      setPushFeedback(err?.message?.includes('Home Screen') ? 'Add to Home' : 'Blocked');
+      setTimeout(() => setPushFeedback(''), 4000);
     }
   };
 
@@ -1041,6 +1064,32 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
           {/* Right: Quick Actions (Clear Chat, Convert to Web App, Notifications) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             {/* Clear Chat Pill */}
+            {/* Enable / Test Real Push Notifications Button (Mobile Top Bar) */}
+            <button
+              type="button"
+              onClick={handleEnablePushAlerts}
+              style={{
+                height: '32px',
+                padding: pushFeedback ? '0 7px' : '0',
+                width: pushFeedback ? 'auto' : '32px',
+                borderRadius: '8px',
+                background: pushState === 'granted' ? '#DCFCE7' : '#FEF3C7',
+                border: `1px solid ${pushState === 'granted' ? '#86EFAC' : '#FCD34D'}`,
+                color: pushState === 'granted' ? '#15803D' : '#B45309',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '3px',
+                fontSize: '0.64rem',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title={pushState === 'granted' ? 'Real Push Alerts Active (Tap to Send Test)' : 'Enable Real Mobile Push Notifications'}
+            >
+              <Bell style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+              {pushFeedback && <span>{pushFeedback}</span>}
+            </button>
+
             {/* Sync / Update Live Google Sheets Data Button (Mobile Top Bar) */}
             <button
               type="button"
@@ -2944,6 +2993,32 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
               <span>New Chat</span>
             </button>
 
+            {/* Enable / Test Real Push Notifications Button (Mobile Top Bar) */}
+            <button
+              type="button"
+              onClick={handleEnablePushAlerts}
+              style={{
+                height: '32px',
+                padding: pushFeedback ? '0 7px' : '0',
+                width: pushFeedback ? 'auto' : '32px',
+                borderRadius: '8px',
+                background: pushState === 'granted' ? '#DCFCE7' : '#FEF3C7',
+                border: `1px solid ${pushState === 'granted' ? '#86EFAC' : '#FCD34D'}`,
+                color: pushState === 'granted' ? '#15803D' : '#B45309',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '3px',
+                fontSize: '0.64rem',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+              title={pushState === 'granted' ? 'Real Push Alerts Active (Tap to Send Test)' : 'Enable Real Mobile Push Notifications'}
+            >
+              <Bell style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+              {pushFeedback && <span>{pushFeedback}</span>}
+            </button>
+
             {/* Sync / Update Live Google Sheets Data Button (Mobile Top Bar) */}
             <button
               type="button"
@@ -3459,6 +3534,30 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
 
           {/* Top Right: Notification Bell & User Profile Pill */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {/* Enable / Test Real Push Notifications Button (Desktop Top Bar) */}
+            <button
+              type="button"
+              onClick={handleEnablePushAlerts}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '99px',
+                background: pushState === 'granted' ? '#DCFCE7' : '#FEF3C7',
+                border: `1px solid ${pushState === 'granted' ? '#86EFAC' : '#FCD34D'}`,
+                color: pushState === 'granted' ? '#15803D' : '#B45309',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                transition: 'all 0.18s ease'
+              }}
+              title={pushState === 'granted' ? 'Real Push Alerts Active (Click to Test)' : 'Enable Real Push Notifications'}
+            >
+              <Bell style={{ width: '13px', height: '13px' }} />
+              <span>{pushFeedback || (pushState === 'granted' ? 'Alerts On' : 'Enable Alerts')}</span>
+            </button>
+
             {/* Sync / Update Live Google Sheets Data Button (Desktop Top Bar) */}
             <button
               type="button"
