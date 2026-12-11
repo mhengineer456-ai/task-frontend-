@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TaskProvider, useTaskContext } from './context/TaskContext';
+import { syncExistingPushSubscription } from './utils/pushNotifications';
 import Sidebar from './components/common/Sidebar';
 import Header from './components/common/Header';
 import DashboardView from './components/dashboard/DashboardView';
@@ -57,6 +58,8 @@ function MainLayout() {
     setIsKyaraModalOpen,
     activeView,
     setActiveView,
+    setActiveChannelId,
+    switchToTaskManagement,
     panelMode,
     activeUser,
     selectedTaskId,
@@ -90,6 +93,68 @@ function MainLayout() {
   } = useTaskContext();
 
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  useEffect(() => {
+    if (activeUser?.id) {
+      syncExistingPushSubscription(activeUser);
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.clearAppBadge === 'function') {
+      navigator.clearAppBadge().catch(() => {});
+    }
+  }, [activeUser?.id]);
+
+  // Deep-link navigation when user taps an OS Push Notification
+  useEffect(() => {
+    const applyDeepLink = (payload = {}) => {
+      const openView = payload.openView || '';
+      const channelId = payload.channelId || '';
+      const taskId = payload.taskId || '';
+      if (!openView && !channelId && !taskId) return;
+
+      if (channelId) {
+        if (typeof setActiveChannelId === 'function') setActiveChannelId(channelId);
+        if (appVariant === 'chatbot') {
+          window.dispatchEvent(new CustomEvent('kyara:open-channel', { detail: { channelId } }));
+        } else if (typeof setActiveView === 'function') {
+          setActiveView('chat');
+        }
+      } else if (taskId) {
+        if (typeof setSelectedTaskId === 'function') setSelectedTaskId(taskId);
+        if (appVariant === 'chatbot' && typeof switchToTaskManagement === 'function') {
+          switchToTaskManagement(openView || 'alltasks');
+        } else if (typeof setActiveView === 'function') {
+          setActiveView(openView || 'alltasks');
+        }
+      } else if (openView) {
+        if (appVariant === 'chatbot' && openView !== 'chat' && typeof switchToTaskManagement === 'function') {
+          switchToTaskManagement(openView);
+        } else if (typeof setActiveView === 'function') {
+          setActiveView(openView);
+        }
+      }
+    };
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const openView = params.get('openView') || '';
+      const channelId = params.get('channelId') || '';
+      const taskId = params.get('taskId') || '';
+      if (openView || channelId || taskId) {
+        applyDeepLink({ openView, channelId, taskId });
+        window.history.replaceState({}, '', window.location.pathname + (window.location.hash || ''));
+      }
+    } catch (_) {}
+
+    const onSwMessage = (event) => {
+      if (event.data?.type === 'NOTIFICATION_NAVIGATE' && event.data?.data) {
+        applyDeepLink(event.data.data);
+      }
+    };
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+      return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
+    }
+  }, [appVariant, setActiveChannelId, setActiveView, setSelectedTaskId, switchToTaskManagement]);
 
   // Universal Mobile Navigation: handles back gesture & hardware back button
   useMobileBackNavigation({

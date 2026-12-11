@@ -45,7 +45,8 @@ import {
   Copy,
   Check,
   PhoneCall,
-  RefreshCw
+  RefreshCw,
+  Bell
 } from 'lucide-react';
 import AudioPlayerBubble from './AudioPlayerBubble';
 import { useVoiceRecorder } from '../../hooks/useVoiceRecorder';
@@ -63,6 +64,7 @@ import StatusCreatorModal from '../status/StatusCreatorModal';
 import StatusViewerModal from '../status/StatusViewerModal';
 import StatusPrivacyModal from '../status/StatusPrivacyModal';
 import { useCallContext } from '../../context/CallContext';
+import { subscribeToPushNotifications, getPushPermission } from '../../utils/pushNotifications';
 import CallHistoryPane from '../call/CallHistoryPane';
 
 const POPULAR_EMOJIS = [
@@ -1730,6 +1732,22 @@ export default function ChatView() {
   const [isSchedulingTask, setIsSchedulingTask] = useState(false);
   const [scheduledTime, setScheduledTime] = useState('');
   const [mobileActivePane, setMobileActivePane] = useState('roster');
+  const [pushState, setPushState] = useState(() => getPushPermission());
+  const [pushFeedback, setPushFeedback] = useState('');
+
+  const handleEnablePushAlerts = async () => {
+    try {
+      setPushFeedback('Enabling...');
+      await subscribeToPushNotifications(activeUser, { sendTest: true });
+      setPushState('granted');
+      setPushFeedback('Alerts On ✓');
+      setTimeout(() => setPushFeedback(''), 3500);
+    } catch (err) {
+      setPushState(getPushPermission());
+      setPushFeedback(err?.message?.includes('Home Screen') ? 'Add to Home' : 'Blocked');
+      setTimeout(() => setPushFeedback(''), 4000);
+    }
+  };
 
   const { startCall } = useCallContext();
 
@@ -2220,6 +2238,27 @@ export default function ChatView() {
               </h3>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                type="button"
+                onClick={handleEnablePushAlerts}
+                style={{
+                  fontSize: '0.68rem',
+                  padding: '3px 8px',
+                  borderRadius: '8px',
+                  background: pushState === 'granted' ? '#DCFCE7' : '#FEF3C7',
+                  color: pushState === 'granted' ? '#15803D' : '#B45309',
+                  border: `1px solid ${pushState === 'granted' ? '#86EFAC' : '#FCD34D'}`,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+                title={pushState === 'granted' ? 'Push Alerts Active (Tap to Test)' : 'Enable Real Mobile Push Notifications'}
+              >
+                <Bell style={{ width: '12px', height: '12px' }} />
+                <span>{pushFeedback || (pushState === 'granted' ? 'Alerts On' : 'Alerts')}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setIsCreateGroupOpen(true)}

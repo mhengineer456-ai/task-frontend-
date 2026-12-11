@@ -478,6 +478,31 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
     }
   }, [activeUser?.id]);
 
+  // Switch straight to Team & Calls when opened from a DM/Group/Call push notification
+  useEffect(() => {
+    const openTeamChannel = (channelId) => {
+      if (channelId && !String(channelId).startsWith('chan-ai')) {
+        setActiveSidebarTab('team');
+        setMobileActiveTab('team');
+        if (typeof setActiveChannelId === 'function') {
+          setActiveChannelId(channelId);
+        }
+      }
+    };
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const ch = params.get('channelId');
+      if (ch) openTeamChannel(ch);
+    } catch (_) { }
+
+    const handler = (e) => {
+      if (e?.detail?.channelId) openTeamChannel(e.detail.channelId);
+    };
+    window.addEventListener('kyara:open-channel', handler);
+    return () => window.removeEventListener('kyara:open-channel', handler);
+  }, [setActiveChannelId]);
+
   // Mobile Native Back Gesture & Hardware Back Button Handling for Kyara
   useEffect(() => {
     const handleMobileBack = (e) => {
@@ -1056,7 +1081,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
                 </div>
                 <div style={{ fontSize: '0.62rem', color: '#10B981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
                   <span>●</span>
-                  <span>Active Assistant</span>
+                  <span>Active</span>
                 </div>
               </div>
             </div>
@@ -1289,7 +1314,7 @@ export default function KyaraAiChatbotView({ onOpenNotifications }) {
             }}
           >
             <Sparkles style={{ width: '13px', height: '13px' }} />
-            <span>3D Avatar Stage</span>
+            <span>Avatar Stage </span>
           </button>
         </div>
 
